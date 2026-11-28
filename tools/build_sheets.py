@@ -42,7 +42,6 @@ CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 # and browser_fallback_url sends anyone without Peel to the listing.
 SITE_URL = "https://peel.refineco.app"
 OTHER_SHELF = "Other packs"
-COMMUNITY_SHELF = "From the community"
 
 
 def shelf_of(slug):
@@ -58,8 +57,6 @@ def shelf_of(slug):
     for item in data.get("items", []):
         if item["id"] == slug:
             key = item.get("category")
-            if COMMUNITY.get(slug):
-                return COMMUNITY_SHELF, bool(item.get("paid"))
             return (names.get(key) if key else None) or OTHER_SHELF, bool(item.get("paid"))
     return OTHER_SHELF, False
 
@@ -420,27 +417,12 @@ def shades(slug, files):
     return hex_at(0.22, 0.42), hex_at(0.58, 0.72)
 
 
-# The heading the community sheets sit under, and the place build_deck.py puts their rail.
-# Spelled once: build_deck.py fills the markers this file writes, and a mismatch would leave
-# the rail nowhere.
-COMMUNITY_SECTION = "From the community"
-COMMUNITY_NOTE = ("Packs people made in Peel and sent in. Each one is credited to whoever "
-                  "made it.")
-RAIL_START = "<!-- community-rail:start -->"
-RAIL_END = "<!-- community-rail:end -->"
+def unlisted():
+    """Every pack in site/packs/ that PACKS above does not name, described well enough to render.
 
-_community_file = SITE / "community.json"
-COMMUNITY = json.loads(_community_file.read_text()) if _community_file.exists() else {}
-
-
-def sent_in():
-    """Every pack in site/packs/ that is not one of ours, described well enough to render.
-
-    Publishing a pack somebody sent in writes it here and into catalogue.json, and the app
-    then finds it. The website would not: PACKS above is hand-written, build_deck.py walks the
-    same list, and a pack missing from it is missing from both the rail and the sheets — which
-    is exactly what happened to the first one. Deriving an entry from the archive closes that
-    by construction, so no pack can reach the app and not the site.
+    PACKS is hand-written and build_deck.py walks the same list, so a pack missing from it is
+    missing from both the rail and the sheets. Deriving an entry from the archive closes that
+    by construction: no pack can reach the app and not the site.
     """
     known = {p["slug"] for p in PACKS}
     out = []
@@ -457,29 +439,17 @@ def sent_in():
             )
         kind = "animated stickers" if manifest.get("animated") else "stickers"
         title = manifest.get("name") or path.stem
-        sent = COMMUNITY.get(path.stem)
         # The credit, when it says something the title has not. A pack of ours carries its own
         # name here, and "Oyen Kampung · by Oyen Kampung" helps nobody.
-        #
-        # "Sent in by" is only said when community.json says so. The old note here was right
-        # that the archive alone cannot tell a submission from one of ours published the same
-        # way — so the wording now follows the file that knows, and a pack missing from it
-        # still gets the quieter "by".
-        credit = (sent or {}).get("credit") or (manifest.get("publisher") or "").strip()
-        if credit and credit != title:
-            byline = f" · {'sent in by' if sent else 'by'} {html.escape(credit)}"
-        else:
-            byline = ""
+        credit = (manifest.get("publisher") or "").strip()
+        byline = f" · by {html.escape(credit)}" if credit and credit != title else ""
         out.append({
             "slug": path.stem,
             "title": title,
             "spec": None,
             "sub": f"{len(files)} {kind}{byline}",
             "after": 'Download first — <strong>Open in Peel</strong> then picks it up from your Downloads folder.',
-            # The first one carries the heading, and the rest fall under it — the same way
-            # "Festive" and "From the makers" work above. Sorted by slug, so which pack is
-            # first does not wander between builds.
-            "section": COMMUNITY_SECTION if sent and not any(p.get("section") == COMMUNITY_SECTION for p in out) else None,
+            "section": None,
             "files": files,
         })
     return out
@@ -633,33 +603,16 @@ def sheet_html(pack, files, caps, size_kb):
         sticker(slug, f, c, a, e, i) for i, (f, (c, a, e)) in enumerate(zip(files, caps))
     )
     head = ""
-    # The community heading carries its wheel, the way the packs and scenes headings carry
-    # theirs. Written as an empty region here and filled by build_deck.py, which is the only
-    # file that knows how to draw a rail. Putting the rail beside the packs rail instead left
-    # two wheels stacked at the top of the page with neither one's sheets under it.
-    if pack["section"] and pack["section"] != COMMUNITY_SECTION and slug != FIRST_SHELF:
+    if pack["section"] and slug != FIRST_SHELF:
         # Halloween, Deepavali, From the makers: a heading and a wheel of that group's packs,
         # directly above the sheets the wheel turns through. Written as an empty region and
-        # filled by build_deck.py, the only file that knows how to draw a rail -- the same
-        # arrangement the community shelf below uses, and for the same reason. Every pack sheet
+        # filled by build_deck.py, the only file that knows how to draw a rail. Every pack sheet
         # has to belong to exactly one wheel: a sheet no wheel owns is never collapsed, and the
         # page grows back the 30,000 px the rail exists to remove.
         head = (
             f'<section class="rail-section" id="shelf-{slug}" aria-labelledby="{slug}-h">\n'
             f'<h2 id="{slug}-h">{pack["section"]}</h2>\n'
             f'<!-- rail-{slug}:start -->\n<!-- rail-{slug}:end -->\n'
-            '</section>\n'
-        )
-    if pack["section"] == COMMUNITY_SECTION:
-        # Heading, note and wheel inside one element with an id, exactly like #packs. peel.js
-        # scrolls to the element a rail's data-anchor names when a card is opened; without one
-        # of its own, the community rail borrowed "packs" and every community card scrolled
-        # the reader back to the top of somebody else's section.
-        head = (
-            '<section class="rail-section" id="community" aria-labelledby="community-h">\n'
-            f'<h2 id="community-h">{COMMUNITY_SECTION}</h2>\n'
-            f'<p class="note">{COMMUNITY_NOTE}</p>\n'
-            f'{RAIL_START}\n{RAIL_END}\n'
             '</section>\n'
         )
     shelf, paid = shelf_of(slug)
@@ -787,18 +740,6 @@ def main():
 
     page = SITE / "packs.html"
     src = page.read_text()
-    # No submissions published yet: the section is still worth having, as the invitation it
-    # used to be by hand at the bottom of the page. Generated from here so it disappears on
-    # its own the day the first pack goes up, which the hand-written one did not.
-    if not any(p.get("section") == COMMUNITY_SECTION for p in PACKS):
-        sections.append(
-            f'<h2 id="community-h">{COMMUNITY_SECTION}</h2>\n'
-            f'<p class="note">{COMMUNITY_NOTE}</p>\n'
-            '<div class="empty">\n'
-            '  Nothing here yet. If you have made a pack in Peel you are happy to share,\n'
-            '  <a href="submit.html">send it in</a> and it goes up with your name on it.\n'
-            '</div>'
-        )
     body = "\n\n".join(sections)
     today = datetime.date.today().isoformat()
     src = re.sub(
@@ -863,9 +804,9 @@ PAGE_ORDER = [
 
 
 # At import, not inside main(), because build_deck.py imports PACKS and builds the rail from
-# it — a sent-in pack has to be in the list before either script walks it. extend() rather than
-# a rebind so the list build_deck already holds is the one that grows.
-for _entry in sent_in():
+# it — an unlisted pack has to be in the list before either script walks it. extend() rather
+# than a rebind so the list build_deck already holds is the one that grows.
+for _entry in unlisted():
     extract(_entry["slug"])                       # shades() reads the unpacked stickers
     _entry["c1"], _entry["c2"] = shades(_entry["slug"], _entry.pop("files"))
     PACKS.append(_entry)

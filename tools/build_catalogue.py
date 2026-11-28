@@ -39,11 +39,6 @@ from PIL import Image
 SITE = pathlib.Path(__file__).resolve().parent.parent
 PACKS_DIR = SITE / "packs"
 
-# Packs that arrived as submissions: {slug: {"credit": str, "at": ms}}. Written by
-# peel_review.py at publish time. Absent file means nothing has been published from the
-# queue yet, which is the state every install started in.
-_community_file = SITE / "community.json"
-COMMUNITY = json.loads(_community_file.read_text()) if _community_file.exists() else {}
 SCENES_DIR = SITE / "scenes"
 
 # Ready-made Dayleaf pages. One .webp each, no archive and no manifest: a template is a
@@ -60,9 +55,8 @@ TEMPLATES_DIR = SITE / "dayleaf"
 ASSETS = pathlib.Path(os.environ.get("PEEL_ASSETS") or (pathlib.Path.home() / "Projects/android-peel/app/src/main/assets"))
 THUMBS = ASSETS / "catalogue"
 PREVIEWS = ASSETS / "previews"
-# The same tiles, published beside the pack so the app can show a sheet for something that did
-# not exist when it was built. Without this every community pack is picture-less for everyone
-# until the next release bundles it — which for a section fed by submissions is always.
+# The same tiles, published beside the pack so the app can show a sheet for a pack that did
+# not exist when the installed release was built.
 SITE_PREVIEWS = SITE / "packs" / "img"
 PREVIEW_BASE = "https://peel.refineco.app/packs/img"
 
@@ -800,15 +794,6 @@ def main() -> None:
         item["needs"] = NEEDS_BY_ID.get(entry["id"], NEEDS[entry["kind"]])
         if entry["id"] in PAID_IDS:
             item["paid"] = True
-        # A pack somebody sent in, and the name to credit it to. The app puts these in their
-        # own "From the community" section; a pack of ours carries neither field. The source
-        # is community.json, written by peel_review.py when a submission is published, never
-        # the pack's own publisher field — that is typed by the submitter.
-        sent_in = COMMUNITY.get(entry["id"])
-        if sent_in:
-            item["community"] = True
-            if sent_in.get("credit"):
-                item["credit"] = sent_in["credit"]
         item["thumb"] = inline_thumb(src, inner, alpha=entry["kind"] == "pack")
         overlay.append(item)
 

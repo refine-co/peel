@@ -183,7 +183,7 @@ TAIL = """
 </section>
 
 <footer>
-<a href="how-to-install.html">How to use</a> · <a href="submit.html">Share your pack</a> · <a href="ios.html">iPhone</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="delete-account.html">Delete your account</a> · <a href="mailto:refine.co.my@gmail.com">Contact</a>
+<a href="how-to-install.html">How to use</a> · <a href="ios.html">iPhone</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="delete-account.html">Delete your account</a> · <a href="mailto:refine.co.my@gmail.com">Contact</a>
 </footer>
 
 </main>

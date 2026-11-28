@@ -46,7 +46,7 @@ def esc(s: str) -> str:
     return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
 
 
-def cards(likes):
+def cards():
     """Every pack then every scene, in the order the sections appear on the page."""
     cat = {item["id"]: item for item in json.loads(CATALOGUE.read_text())["items"]}
     out = []
@@ -72,11 +72,6 @@ def cards(likes):
             # the catalogue carries no `paid` for one and reading it here would unbadge both
             # paid scenes.
             "paid": bool(item.get("paid")),
-            # Set by peel_review.py when a submission is published; the catalogue carries it
-            # and both the app and this page group by it.
-            "community": bool(item.get("community")),
-            "credit": item.get("credit"),
-            "likes": likes.get(pack["slug"], 0),
             "c1": pack["c1"], "c2": pack["c2"],
             "thumb": item["thumb"],
         })
@@ -94,9 +89,6 @@ def cards(likes):
             "animated": item["animated"],
             "scene": True,
             "paid": bool(scene.get("paid")),
-            "community": False,
-            "credit": None,
-            "likes": 0,
             "c1": scene["c1"], "c2": scene["c2"],
             "thumb": item["thumb"],
         })
@@ -104,43 +96,9 @@ def cards(likes):
     return out
 
 
-def likes_now():
-    """Like counts from the Worker, or nothing.
-
-    The build asks once and writes the numbers into the page; peel.js asks again when somebody
-    opens it, so a stale build shows stale numbers for a moment rather than none. A build with
-    no network still produces a page — the counts are decoration on a catalogue, and refusing
-    to build the site because a count was unavailable would be the wrong trade.
-    """
-    import urllib.error
-    import urllib.request
-    try:
-        request = urllib.request.Request(
-            LIKES_URL, data=b"{}", method="POST",
-            # Cloudflare answers Python's default agent with a 1010 and nothing else, so the
-            # build says who it is. Not a disguise: it is a real name for a real caller.
-            headers={
-                "Content-Type": "application/json",
-                "User-Agent": "peel-build (+https://peel.refineco.app)",
-            },
-        )
-        with urllib.request.urlopen(request, timeout=10) as answer:
-            return json.loads(answer.read()).get("likes", {})
-    except (urllib.error.URLError, TimeoutError, ValueError, OSError) as e:
-        print(f"  likes unavailable ({e.__class__.__name__}), building without them")
-        return {}
-
 
 def card_html(card, first):
     pieces = f"{card['pieces']} {card['unit']}" + ("s" if card["pieces"] != 1 else "")
-
-    # Only a community card carries a count, and the slug rides along so peel.js can put a
-    # fresher number in without knowing how the card was built. Empty at nought: a pack nobody
-    # has got to yet should not wear a zero.
-    hearts = ""
-    if card["community"]:
-        shown = f"&#9829; {card['likes']}" if card["likes"] else ""
-        hearts = f'<span class="pcard-likes" data-likes-for="{card["slug"]}">{shown}</span>'
 
     marks = []
     if card["animated"]:
@@ -186,7 +144,6 @@ def card_html(card, first):
         f'<span class="pcard-body">'
         f'<span class="pcard-title">{esc(card["title"])}</span>'
         f'<span class="pcard-meta">{pieces}</span>'
-        f'{hearts}'
         f'<span class="pcard-marks">{"".join(marks)}</span>'
         f'</span>'
         f'<span class="sr">{spoken}</span>'
@@ -197,7 +154,7 @@ def card_html(card, first):
 def rail_html(items, kind, rail_id=None, anchor=None, label=None):
     """One wheel: a lead line, its own arrows, and one card per item of [kind].
 
-    [kind] is "packs", "community" or "scenes". The rail carries it in `data-kind` and the id of the
+    [kind] is "packs" or "scenes". The rail carries it in `data-kind` and the id of the
     thing the page should scroll to in `data-anchor`, so peel.js can run the same code for both
     without knowing which is which. Each rail owns its own arrows, inside its own nav, because
     peel.js finds them from the rail and not from the page.
@@ -211,14 +168,13 @@ def rail_html(items, kind, rail_id=None, anchor=None, label=None):
     scenes = kind == "scenes"
     noun, label_default = {
         "scenes": ("scene", "Scenes"),
-        "community": ("pack", "Packs from the community"),
     }.get(kind, ("pack", "Sticker packs"))
     count = len(items)
-    thing = "scene" if scenes else ("pack from the community" if kind == "community" else "sticker pack")
+    thing = "scene" if scenes else "sticker pack"
     label = label or label_default
     # What "scroll back to the wheel" means for this rail: its own section, never a
     # neighbour's. Getting this wrong sends a reader to the top of a different section.
-    anchor = anchor or {"scenes": "scenes", "community": "community"}.get(kind, "packs")
+    anchor = anchor or ("scenes" if scenes else "packs")
     rail_id = rail_id or f"rail-{kind}"
     moving = sum(1 for c in items if c["animated"])
     # Said in the lead as well as on the cards, because the count is the part that is hard to
@@ -251,29 +207,15 @@ def fill(src, start, end, html):
                   lambda _: f"{start}\n{html}\n{end}", src, flags=re.S)
 
 
-LIKES_URL = "https://peel-submit.refineco.workers.dev/packs/likes"
-
 SCENES_SCHEMA_START = "<!-- scenes-schema:start -->"
 SCENES_SCHEMA_END = "<!-- scenes-schema:end -->"
 SCHEMA_START = "<!-- schema:start -->"
 SCHEMA_END = "<!-- schema:end -->"
 
-COMMUNITY_HEADING = "From the community"
-COMMUNITY_START = "<!-- community-rail:start -->"
-COMMUNITY_END = "<!-- community-rail:end -->"
-
 
 def build():
-    likes = likes_now()
-    items = cards(likes)
-    packs = [c for c in items if not c["scene"] and not c["community"]]
-    # Most-liked first, title under that. The order is fixed when the site is built — peel.js
-    # refreshes the numbers but never moves the cards, because the rail measures itself from
-    # their order at startup and reshuffling behind it desynchronises the wheel.
-    community = sorted(
-        (c for c in items if not c["scene"] and c["community"]),
-        key=lambda c: (-c["likes"], c["title"]),
-    )
+    items = cards()
+    packs = [c for c in items if not c["scene"]]
     scenes = [c for c in items if c["scene"]]
 
     # The packs are several shelves, not one list: Deepavali, Halloween, then From the makers,
@@ -288,10 +230,8 @@ def build():
         if heading not in order:
             order.append(heading)
     by_slug = {c["slug"]: c for c in packs}
-    # A community pack is in PACKS too but belongs to the community wheel, so it is dropped here
-    # rather than drawn twice.
     shelves = {h: [by_slug[s] for s in slugs if s in by_slug] for h, slugs in shelves.items()}
-    order = [h for h in order if h and h != COMMUNITY_HEADING and shelves.get(h)]
+    order = [h for h in order if h and shelves.get(h)]
 
     # The first shelf is a heading and its rail inside one element with the id #packs, so the
     # hero's "See what is inside" button lands on the heading and not on the rail below it.
@@ -316,18 +256,13 @@ def build():
         src = fill(src, f"<!-- rail-{lead}:start -->", f"<!-- rail-{lead}:end -->",
                    rail_html(shelves[name], "packs", rail_id=f"rail-{lead}",
                              anchor=f"shelf-{lead}", label=name))
-    # The community rail goes where build_sheets.py left room for it: under that section's
-    # own heading, directly above the sheets it turns through. The markers are absent on a
-    # site with nothing published yet, and fill() then leaves the page alone.
-    if community and COMMUNITY_START in src:
-        src = fill(src, COMMUNITY_START, COMMUNITY_END, rail_html(community, "community"))
     # Structured data for the packs page, written here because this is the file that already
     # knows the whole list and its order. Google reads an ItemList to understand that the page
     # is a catalogue of named things rather than one long article, which is what it looks like
     # from 261 stickers of markup. No rating is claimed anywhere: Peel has none.
     # Packs only. A scene is on scenes.html now, and an ItemList whose urls point at
     # anchors this page does not have is a catalogue describing somebody else's page.
-    listed = [c for c in items if not c["community"] and not c["scene"]]
+    listed = [c for c in items if not c["scene"]]
     schema = {
         "@context": "https://schema.org",
         "@type": "ItemList",
@@ -367,10 +302,8 @@ def build():
                 + json.dumps(scene_schema, indent=1, ensure_ascii=False) + "\n</script>")
     SCENES_PAGE.write_text(ssrc)
 
-    total_likes = sum(c["likes"] for c in community)
     shelf_counts = ", ".join(f"{name} {len(shelves[name])}" for name in order)
-    print(f"deck: {len(packs)} sticker packs ({shelf_counts}), {len(community)} community "
-          f"({total_likes} likes), {len(scenes)} scenes")
+    print(f"deck: {len(packs)} sticker packs ({shelf_counts}), {len(scenes)} scenes")
 
 
 if __name__ == "__main__":
