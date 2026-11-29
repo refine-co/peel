@@ -34,7 +34,8 @@ PAGE = SITE / "packs.html"
 # The scenes moved to their own page on 6 Nov 2026. Their rail and their structured data are
 # written there; packs.html no longer carries either.
 SCENES_PAGE = SITE / "scenes.html"
-CATALOGUE = SITE / "catalogue.json"
+# The full list. catalogue.json is cut to what Peel 2.5.21 and older can read (build_catalogue.py).
+CATALOGUE = SITE / "catalogue-2.json"
 
 START = "<!-- deck:start -->"
 END = "<!-- deck:end -->"

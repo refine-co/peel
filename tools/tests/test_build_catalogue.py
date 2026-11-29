@@ -51,6 +51,54 @@ class CatalogueGuard(unittest.TestCase):
         bc.within_limits("catalogue.json", live)
 
 
+def overlay(n: int, pad: int = 0, needs: int = 50) -> list[dict]:
+    return [{"id": f"item-{i}", "needs": needs, "thumb": "x" * pad} for i in range(n)]
+
+
+def dump(items: list[dict]) -> str:
+    return json.dumps({"v": 1, "categories": [], "items": items}) + "\n"
+
+
+class TwoLists(unittest.TestCase):
+    def test_second_list_limits_match_2_5_22(self):
+        # CatalogueStore.MAX_ITEMS and PackDownloader.MAX_CATALOGUE_BYTES in 2.5.22 (vc72).
+        self.assertEqual(bc.MAX_ITEMS_2, 300)
+        self.assertEqual(bc.MAX_BYTES_2, 2 * 1024 * 1024)
+        self.assertEqual(bc.LAST_FIRST_LIST_BUILD, 71)
+
+    def test_a_list_that_fits_is_kept_whole(self):
+        kept, out = bc.first_list(overlay(80), dump)
+        self.assertEqual(len(kept), 80)
+        self.assertEqual(out, [])
+
+    def test_the_first_list_is_cut_from_the_end_to_120(self):
+        items = overlay(170)
+        kept, out = bc.first_list(items, dump)
+        self.assertEqual(kept, items[:120])
+        self.assertEqual(out, items[120:])
+        bc.within_limits("catalogue.json", dump(kept))
+        bc.within_limits("catalogue-2.json", dump(items), bc.MAX_ITEMS_2, bc.MAX_BYTES_2)
+
+    def test_the_first_list_is_cut_to_512_kib(self):
+        items = overlay(110, pad=5400)          # about 5.4 KB an entry, as measured on the live list
+        kept, out = bc.first_list(items, dump)
+        self.assertLess(len(kept), 110)
+        self.assertEqual(kept + out, items)
+        self.assertLessEqual(len(dump(kept).encode()), bc.MAX_BYTES)
+        self.assertGreater(len(dump(kept + out[:1]).encode()), bc.MAX_BYTES)
+
+    def test_items_only_a_newer_build_can_open_are_left_out_first(self):
+        items = overlay(3)
+        items[1]["needs"] = 72
+        kept, out = bc.first_list(items, dump)
+        self.assertEqual([i["id"] for i in kept], ["item-0", "item-2"])
+        self.assertEqual([i["id"] for i in out], ["item-1"])
+
+    def test_the_second_list_refuses_301(self):
+        with self.assertRaises(SystemExit):
+            bc.within_limits("catalogue-2.json", dump(overlay(301)), bc.MAX_ITEMS_2, bc.MAX_BYTES_2)
+
+
 D = datetime.date
 
 

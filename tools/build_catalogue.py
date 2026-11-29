@@ -439,6 +439,14 @@ INLINE_QUALITY = 72
 MAX_ITEMS = 120
 MAX_BYTES = 512 * 1024
 
+# The second list, catalogue-2.json, read by Peel 2.5.22 (versionCode 72) and later with larger
+# limits (CatalogueStore.MAX_ITEMS and PackDownloader.MAX_CATALOGUE_BYTES in that build). It
+# carries every item. catalogue.json stays for the installs that cannot read it: only what such
+# a build can open, cut from the end until it fits the limits above.
+MAX_ITEMS_2 = 300
+MAX_BYTES_2 = 2 * 1024 * 1024
+LAST_FIRST_LIST_BUILD = 71           # 2.5.21, the newest versionCode that reads catalogue.json
+
 
 def within_limits(name: str, text: str, max_items: int = MAX_ITEMS, max_bytes: int = MAX_BYTES) -> str:
     """[text] unchanged if a Peel with these limits reads all of it; otherwise the build stops.
@@ -453,6 +461,21 @@ def within_limits(name: str, text: str, max_items: int = MAX_ITEMS, max_bytes: i
         raise SystemExit(f"{name}: {size:,} bytes is over the {max_bytes:,} the app accepts; "
                          f"Peel would refuse the whole list. Nothing written.")
     return text
+
+
+def first_list(items: list[dict], dump) -> tuple[list[dict], list[dict]]:
+    """(what catalogue.json keeps, what it leaves out), for builds up to 2.5.21.
+
+    An item those builds cannot open is left out first: they would only grey it. Then items are
+    cut from the end of the list, which the season order has made the least timely (the Dayleaf
+    pages go first, then the shelves furthest from their date), until both limits hold. [dump]
+    turns a list of items into the file's text, so the bytes are measured exactly as written."""
+    kept = [i for i in items if i["needs"] <= LAST_FIRST_LIST_BUILD]
+    dropped = [i for i in items if i["needs"] > LAST_FIRST_LIST_BUILD]
+    kept, cut = kept[:MAX_ITEMS], kept[MAX_ITEMS:]
+    while kept and len(dump(kept).encode("utf-8")) > MAX_BYTES:
+        cut.insert(0, kept.pop())
+    return kept, dropped + cut
 
 
 # Bumped only when the shape changes in a way an older Peel could not read. A build in the wild
@@ -824,7 +847,7 @@ def main() -> None:
     # APK rather than over the network, so the byte wall does not apply to it.
     floor_text = within_limits(out.name + " (bundled)", json.dumps(
         {"v": VERSION, "categories": CATEGORIES, "items": items}, indent=2, ensure_ascii=False) + "\n",
-        max_bytes=1 << 62)
+        max_items=MAX_ITEMS_2, max_bytes=1 << 62)
     print(f"{out}  ({len(items)} items)")
     for i in items:
         print(f"  {i['kind']:5} {i['id']:18} {i['pieces']:3} pieces  {i['size']:>8}")
@@ -865,15 +888,25 @@ def main() -> None:
     if templates:
         print(f"  {templates} dayleaf templates")
 
+    def dump(listed: list[dict]) -> str:
+        return json.dumps({"v": VERSION, "categories": CATEGORIES, "items": listed}, ensure_ascii=False) + "\n"
+
     site_out = SITE / "catalogue.json"
-    # Checked before either file is written, so a list that is too big leaves both as they were.
-    site_text = within_limits(site_out.name, json.dumps(
-        {"v": VERSION, "categories": CATEGORIES, "items": overlay}, ensure_ascii=False) + "\n")
+    site_out_2 = SITE / "catalogue-2.json"
+    first, left_out = first_list(overlay, dump)
+    # Checked before any file is written, so a list that is too big leaves all three as they were.
+    site_text = within_limits(site_out.name, dump(first))
+    site_text_2 = within_limits(site_out_2.name, dump(overlay), MAX_ITEMS_2, MAX_BYTES_2)
 
     out.write_text(floor_text)
     site_out.write_text(site_text)
-    size = site_out.stat().st_size
-    print(f"\n{site_out}  ({len(overlay)} items, {size / 1024:.0f} KB of {MAX_BYTES // 1024})")
+    site_out_2.write_text(site_text_2)
+    for path, listed, cap in ((site_out_2, overlay, MAX_BYTES_2), (site_out, first, MAX_BYTES)):
+        size = path.stat().st_size
+        print(f"\n{path}  ({len(listed)} items, {size / 1024:.0f} KB of {cap // 1024})")
+    if left_out:
+        print(f"  catalogue.json leaves out {len(left_out)} for Peel 2.5.21 and older: "
+              + ", ".join(i["id"] for i in left_out))
 
 
 if __name__ == "__main__":

@@ -51,7 +51,9 @@ def shelf_of(slug):
     sheet says where to find its pack in the app instead. The catalogue is the file the app
     reads, so the page cannot send anyone to a shelf the app does not have.
     """
-    file = SITE / "catalogue.json"
+    # catalogue-2.json, the full list: catalogue.json is cut to what Peel 2.5.21 and older can
+    # read, so a pack can be on sale and missing from it.
+    file = SITE / "catalogue-2.json"
     data = json.loads(file.read_text()) if file.exists() else {}
     names = {c["id"]: c.get("en", c["id"]) for c in data.get("categories", [])}
     for item in data.get("items", []):
