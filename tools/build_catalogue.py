@@ -151,6 +151,32 @@ PAID_IDS: set[str] = {
     "christmas-market", "aurora-cabin", "santas-workshop", "last-tram-home", "gingerbread-kitchen", "rooftop-sleigh",
 }
 
+# The packs and scenes that were free on 30 November 2026, and the only ones that may stay so.
+# Yow, that day: "no more free pack from now on" -- every sticker pack and scene published
+# after this ships paid, festival packs included; Dayleaf pages stay free ("Dayleaf stays
+# free"). A pack is free here by leaving it out of PAID_IDS, so forgetting one line would give
+# a new pack away. [free_but_new] makes the build refuse that instead. Never add to this set.
+FREE_BEFORE_30_NOV_2026: frozenset[str] = frozenset({
+    "christmas-eve", "merry-bright", "first-lamp", "happy-deepavali", "little-diya", "kolam-lights",
+    "oyen-kampung", "just-lurking", "midnight-replies", "reactions", "say-it", "firefly-jar",
+    "lantern-alley", "village-night", "low-light", "ghost-says", "moth-lights", "halloween",
+    "halloween-night",
+})
+
+
+def free_but_new(items: list[dict]) -> list[str]:
+    """Packs and scenes that would go out free without being on the 30 Nov 2026 list.
+
+    Templates (Dayleaf pages) are not asked about: they stay free.
+    """
+    return sorted(
+        e["id"] for e in items
+        if e.get("kind") in ("pack", "scene")
+        and e["id"] not in PAID_IDS
+        and e["id"] not in FREE_BEFORE_30_NOV_2026
+    )
+
+
 # Categories. Peel groups packs by these on Home and in More fun. The list travels in the
 # catalogue file, and each item names one by id, so adding a category or moving a pack between
 # two needs no app release: an app that has no words for a category shows the name given here,
@@ -828,6 +854,12 @@ def main() -> None:
     for entry in items:
         if entry["id"] in PAID_IDS:
             entry["paid"] = True
+
+    # Before anything is written: a new pack or scene missing from PAID_IDS would go out free.
+    given_away = free_but_new(items)
+    if given_away:
+        raise SystemExit("Not in PAID_IDS, and no new pack or scene is free since 30 Nov 2026 "
+                         "(Yow: \"no more free pack from now on\"): " + ", ".join(given_away))
 
     for entry in items:
         category = CATEGORY_BY_ID.get(entry["id"])

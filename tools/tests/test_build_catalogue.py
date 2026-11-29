@@ -152,5 +152,28 @@ class NewYearOccasion(unittest.TestCase):
         self.assertEqual(self.lead(D(2027, 10, 28)), "deepavali")
 
 
+class NoNewFreePacks(unittest.TestCase):
+    """Yow, 30 Nov 2026: "no more free pack from now on"; "Dayleaf stays free"."""
+
+    def test_a_new_pack_left_out_of_paid_ids_is_refused(self):
+        self.assertEqual(bc.free_but_new([{"id": "christmas-pup", "kind": "pack"}]), ["christmas-pup"])
+
+    def test_a_new_scene_left_out_of_paid_ids_is_refused(self):
+        self.assertEqual(bc.free_but_new([{"id": "snowy-lighthouse", "kind": "scene"}]), ["snowy-lighthouse"])
+
+    def test_a_paid_pack_passes(self):
+        self.assertEqual(bc.free_but_new([{"id": "caught", "kind": "pack"}]), [])
+
+    def test_packs_already_free_stay_free(self):
+        self.assertEqual(bc.free_but_new([{"id": "merry-bright", "kind": "pack"},
+                                          {"id": "christmas-eve", "kind": "scene"}]), [])
+
+    def test_dayleaf_pages_stay_free(self):
+        self.assertEqual(bc.free_but_new([{"id": "new-year-fireworks", "kind": "template"}]), [])
+
+    def test_the_grandfathered_list_is_not_also_sold(self):
+        self.assertEqual(bc.FREE_BEFORE_30_NOV_2026 & bc.PAID_IDS, frozenset())
+
+
 if __name__ == "__main__":
     unittest.main()
