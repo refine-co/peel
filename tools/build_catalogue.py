@@ -259,6 +259,11 @@ RUNS: dict[str, list[str]] = {
         "first-lamp", "deepavali-doorstep", "divine-blessings", "lakshmi",
         "happy-deepavali", "little-diya", "mayil", "kolam-lights",
     ],
+    # New Year 2027 (1 January). Empty until the first pack is built: add each id here, in the
+    # order the shelf should show them, in the same change that publishes it. Its items also need
+    # CATEGORY_BY_ID "festivals". Merry & Bright already carries "Happy New Year" stickers but
+    # stays on the Christmas run.
+    "new-year": [],
 }
 
 # The day each festival falls on, and how long its shelf is worth leading. The lead is when the
@@ -267,11 +272,15 @@ RUNS: dict[str, list[str]] = {
 OCCASION_DAYS: dict[str, tuple[int, int]] = {
     "christmas": (12, 25),
     "halloween": (10, 31),
+    "new-year": (1, 1),
 }
 OCCASION_WINDOW: dict[str, tuple[int, int]] = {
     "christmas": (55, 8),
     "halloween": (31, 2),
     "deepavali": (14, 2),
+    # A week of lead, because the whole year's interest in New Year is the week of 25 Dec to
+    # 1 Jan (Pinterest Trends, US, read 29 Nov 2026), and three days after for the late replies.
+    "new-year": (7, 3),
 }
 # Deepavali moves every year, so it cannot be a month and a day. Only years somebody has actually
 # looked up go in here; an unknown year falls back to the most recent known date and SAYS SO in
@@ -302,14 +311,21 @@ def _occasion_day(name: str, year: int) -> tuple[datetime.date, bool]:
     return datetime.date(year, *latest), False
 
 
+# How many days after its date a festival still counts as "now" against one that is coming.
+PAST_GRACE_DAYS = 1
+
 _WARNED: set[str] = set()          # so the note above is said once a build, not once a call
 
 
 def occasion_order(today=None) -> list[str]:          # a datetime.date, or today's
     """The occasions of RUNS, in the order their shelves should appear today.
 
-    In season first, soonest first. Then the year-round shelf. Then the festivals that have been
-    and gone, the one coming round soonest at the top of them."""
+    In season first. Among those, a festival still to come (or at most a day past, so Boxing Day
+    is still Christmas) ranks ahead of one more than a day past its date, soonest first in each
+    group. That is what lets New Year lead from 27 Dec while Christmas, whose tail runs to 2 Jan,
+    is still in season; under plain "soonest first" a past day counts as negative and Christmas
+    would hold the top until it left season. Then the year-round shelf. Then the festivals that
+    have been and gone, the one coming round soonest at the top of them."""
     today = today or datetime.date.today()
     ranked, guessed = [], []
     for name in RUNS:
@@ -326,11 +342,13 @@ def occasion_order(today=None) -> list[str]:          # a datetime.date, or toda
                 break
             if (day - today).days > 0 and days_away is None:
                 days_away = (day - today).days
-        ranked.append((0 if in_season else 1, days_away if days_away is not None else 9999, name))
+        stale = in_season and days_away < -PAST_GRACE_DAYS
+        ranked.append((0 if in_season else 1, 1 if stale else 0,
+                       days_away if days_away is not None else 9999, name))
     ranked.sort()
-    order = [name for rank, _, name in ranked if rank == 0]
+    order = [name for rank, _, _, name in ranked if rank == 0]
     order.append("year-round")
-    order += [name for rank, _, name in ranked if rank == 1]
+    order += [name for rank, _, _, name in ranked if rank == 1]
     for name in sorted(set(guessed) - _WARNED):
         _WARNED.add(name)
         print(f"  NOTE  {name}'s next date is not in DEEPAVALI_BY_YEAR; "
@@ -345,6 +363,7 @@ CATEGORIES_OF: dict[str, list[str]] = {
     "christmas": ["festivals"],
     "deepavali": ["festivals"],
     "halloween": ["halloween"],
+    "new-year": ["festivals"],
     "year-round": ["cats", "chat", "cosy"],
 }
 

@@ -51,5 +51,58 @@ class CatalogueGuard(unittest.TestCase):
         bc.within_limits("catalogue.json", live)
 
 
+D = datetime.date
+
+
+class NewYearOccasion(unittest.TestCase):
+    def lead(self, day):
+        return bc.occasion_order(day)[0]
+
+    def test_new_year_is_a_festival(self):
+        self.assertEqual(bc.OCCASION_DAYS["new-year"], (1, 1))
+        self.assertEqual(bc.OCCASION_WINDOW["new-year"], (7, 3))
+        self.assertEqual(bc.CATEGORIES_OF["new-year"], ["festivals"])
+        self.assertIn("new-year", bc.RUNS)
+        # category_order raised KeyError for an occasion missing from CATEGORIES_OF.
+        for day in (D(2026, 12, 28), D(2027, 1, 1), D(2027, 6, 1)):
+            bc.category_order(day)
+
+    def test_christmas_leads_through_boxing_day(self):
+        for day in (D(2026, 12, 20), D(2026, 12, 25), D(2026, 12, 26)):
+            self.assertEqual(self.lead(day), "christmas", day)
+        # New Year is in season from 25 Dec, behind Christmas.
+        self.assertEqual(bc.occasion_order(D(2026, 12, 25))[:2], ["christmas", "new-year"])
+
+    def test_new_year_leads_from_27_dec_to_2_jan_with_christmas_second(self):
+        day = D(2026, 12, 27)
+        while day <= D(2027, 1, 2):
+            self.assertEqual(bc.occasion_order(day)[:2], ["new-year", "christmas"], day)
+            day += datetime.timedelta(days=1)
+
+    def test_after_christmas_leaves_season(self):
+        self.assertEqual(bc.occasion_order(D(2027, 1, 3))[:2], ["new-year", "year-round"])
+        self.assertEqual(bc.occasion_order(D(2027, 1, 4))[:2], ["new-year", "year-round"])
+        self.assertEqual(self.lead(D(2027, 1, 5)), "year-round")
+
+    def test_new_year_is_below_year_round_before_its_season(self):
+        order = bc.occasion_order(D(2026, 12, 17))
+        self.assertLess(order.index("year-round"), order.index("new-year"))
+
+    def test_same_hand_over_the_next_year(self):
+        self.assertEqual(self.lead(D(2027, 12, 26)), "christmas")
+        self.assertEqual(self.lead(D(2027, 12, 27)), "new-year")
+
+    def test_what_else_the_rule_moves(self):
+        # Tech #23: Deepavali hands over the day after India's date, Halloween hands over on 2 Nov.
+        self.assertEqual(self.lead(D(2027, 10, 29)), "deepavali")
+        self.assertEqual(self.lead(D(2027, 10, 30)), "halloween")
+        self.assertEqual(self.lead(D(2027, 11, 2)), "christmas")
+        self.assertEqual(self.lead(D(2026, 11, 9)), "deepavali")
+        self.assertEqual(self.lead(D(2026, 11, 10)), "christmas")
+        # Nothing moves on the festival days themselves.
+        self.assertEqual(self.lead(D(2026, 11, 8)), "deepavali")
+        self.assertEqual(self.lead(D(2027, 10, 28)), "deepavali")
+
+
 if __name__ == "__main__":
     unittest.main()
