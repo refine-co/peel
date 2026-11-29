@@ -412,6 +412,30 @@ VAULT: dict[str, str] = {
 INLINE_MAX = 192
 INLINE_QUALITY = 72
 
+# What every installed Peel will read of a list, compiled in (Catalogue.MAX_ITEMS and
+# PackDownloader.MAX_CATALOGUE_BYTES at 2.5.21). Past the item count the app silently drops the
+# tail; past the byte count it refuses the whole file and nothing new shows on any phone. A build
+# that would cross either stops here instead of publishing it. Neither moves for phones that do not
+# update, so raising these numbers is never the fix for catalogue.json.
+MAX_ITEMS = 120
+MAX_BYTES = 512 * 1024
+
+
+def within_limits(name: str, text: str, max_items: int = MAX_ITEMS, max_bytes: int = MAX_BYTES) -> str:
+    """[text] unchanged if a Peel with these limits reads all of it; otherwise the build stops.
+
+    Counts what the app counts: the items array, and the UTF-8 bytes it receives decoded."""
+    count = len(json.loads(text)["items"])
+    size = len(text.encode("utf-8"))
+    if count > max_items:
+        raise SystemExit(f"{name}: {count} items is over the {max_items} the app reads; "
+                         f"Peel would drop the last {count - max_items}. Nothing written.")
+    if size > max_bytes:
+        raise SystemExit(f"{name}: {size:,} bytes is over the {max_bytes:,} the app accepts; "
+                         f"Peel would refuse the whole list. Nothing written.")
+    return text
+
+
 # Bumped only when the shape changes in a way an older Peel could not read. A build in the wild
 # reads whatever it shipped with, so this is really a note to the next person.
 VERSION = 1
@@ -777,7 +801,11 @@ def main() -> None:
     ))
 
     out = ASSETS / "catalogue.json"
-    out.write_text(json.dumps({"v": VERSION, "categories": CATEGORIES, "items": items}, indent=2, ensure_ascii=False) + "\n")
+    # The floor is parsed by the same reader, so it meets the same item count. It ships in the
+    # APK rather than over the network, so the byte wall does not apply to it.
+    floor_text = within_limits(out.name + " (bundled)", json.dumps(
+        {"v": VERSION, "categories": CATEGORIES, "items": items}, indent=2, ensure_ascii=False) + "\n",
+        max_bytes=1 << 62)
     print(f"{out}  ({len(items)} items)")
     for i in items:
         print(f"  {i['kind']:5} {i['id']:18} {i['pieces']:3} pieces  {i['size']:>8}")
@@ -819,12 +847,14 @@ def main() -> None:
         print(f"  {templates} dayleaf templates")
 
     site_out = SITE / "catalogue.json"
-    site_out.write_text(
-        json.dumps({"v": VERSION, "categories": CATEGORIES, "items": overlay}, ensure_ascii=False) + "\n")
+    # Checked before either file is written, so a list that is too big leaves both as they were.
+    site_text = within_limits(site_out.name, json.dumps(
+        {"v": VERSION, "categories": CATEGORIES, "items": overlay}, ensure_ascii=False) + "\n")
+
+    out.write_text(floor_text)
+    site_out.write_text(site_text)
     size = site_out.stat().st_size
-    print(f"\n{site_out}  ({len(overlay)} items, {size / 1024:.0f} KB)")
-    if size > 512 * 1024:
-        print("  OVER the 512 KB the app will accept -- drop INLINE_MAX or trim the list")
+    print(f"\n{site_out}  ({len(overlay)} items, {size / 1024:.0f} KB of {MAX_BYTES // 1024})")
 
 
 if __name__ == "__main__":
