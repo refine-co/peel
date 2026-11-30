@@ -110,6 +110,179 @@ PACKS = [
         "new_until": "2026-12-26",
         "section": "Christmas",
     },
+    # The Christmas run of 30 November 2026: 15 paid animated packs of 12 (verifier #105, cards
+    # #199, checked #201). Every caption quoted is on its sticker; every motion named is in it.
+    {
+        "slug": "merry-everything",
+        "title": "Merry Everything",
+        "spec": None,
+        # c1 the cub's red scarf, c2 the cub's cream fur
+        "c1": "#981125", "c2": "#f1d7c0",
+        # steam: stickers 4, 5. twinkle: 12. Captions: 2, 5, 12.
+        "sub": "12 animated stickers · a polar bear cub in a Santa hat sending greetings, the cocoa steaming and the tree lights twinkling: Happy holidays, Warm wishes, Have a cosy Christmas",
+        "new_until": "2026-12-26",
+        "section": None,
+    },
+    {
+        "slug": "countdown",
+        "title": "Countdown",
+        "spec": None,
+        # c1 the penguin's dark body, c2 its cream scarf
+        "c1": "#3f3d4c", "c2": "#d9b68e",
+        # twinkle: 5. snow: 7, 8, 10. Captions: 1, 10, 12.
+        "sub": "12 animated stickers · a penguin counting down the last twelve sleeps, the fairy lights twinkling and the snow falling: 12 sleeps to go, 3 sleeps to go, 1 sleep to go!",
+        "new_until": "2026-12-26",
+        "section": None,
+    },
+    {
+        "slug": "tropical-christmas",
+        "title": "Tropical Christmas",
+        "spec": None,
+        # c1 the deep red of the hat and scarf, c2 the pool water (sticker 10)
+        "c1": "#711721", "c2": "#85b1c9",
+        # spin: 4 (the fan). bubbles: 10, 11. Captions: 1, 2, 12.
+        "sub": "12 animated stickers · a snowman stuck in a hot Christmas, the fan spinning, the pool and the iced drink bubbling: It's 33 degrees, Melting, Merry and sweaty",
+        "new_until": "2026-12-26",
+        "section": None,
+    },
+    {
+        "slug": "black-cat-christmas",
+        "title": "Black Cat Christmas",
+        "spec": None,
+        # c1 the cat's blue-black fur, c2 its amber eyes
+        "c1": "#393642", "c2": "#f0c070",
+        # flicker: 6 (the fireplace). snow: 2, 7. Captions: 2, 8, 6.
+        # Captions with a comma in them (Merry, I guess / Fine, one photo) are left out on purpose:
+        # in a comma list they read as two captions.
+        "sub": "12 animated stickers · a round black cat who puts up with Christmas, the fire flickering and the snow falling: Unimpressed, Judging you, Warm spot found",
+        "new_until": "2026-12-26",
+        "section": None,
+    },
+    {
+        "slug": "christmas-pup",
+        "title": "Christmas Pup",
+        "spec": None,
+        # c1 the dark red of the sweater, c2 the pup's cream fur
+        "c1": "#6d1719", "c2": "#f6dbb9",
+        # hearts: 5, 9, 10. snow: 3, 12. Captions: 1, 7, 10.
+        "sub": "12 animated stickers · a cream puppy in a red sweater, hearts floating up and snow falling on the walk: Is that for me?, Sock thief, Belly rubs?",
+        "new_until": "2026-12-26",
+        "section": None,
+    },
+    {
+        "slug": "santa-off-duty",
+        "title": "Santa Off Duty",
+        "spec": None,
+        # c1 the burgundy of the suit, c2 the cream fur trim
+        "c1": "#631826", "c2": "#e8d2c0",
+        # zzz: 4, 5, 8. steam: 11. Captions: 2, 5, 12.
+        "sub": "12 animated stickers · Santa when nobody needs him, the Zzz rising as he naps and the cocoa steaming: Running late, Out of office, Done for the year",
+        "new_until": "2026-12-26",
+        "section": None,
+    },
+    {
+        "slug": "sweater-weather",
+        "title": "Sweater Weather",
+        "spec": None,
+        # c1 the red of the chunky sweater, c2 the alpaca's fleece
+        "c1": "#90202e", "c2": "#e5b997",
+        # flicker: 7 (the campfire). glow: 11 (the lamp). steam: 4. Captions: 1, 3, 10.
+        "sub": "12 animated stickers · an alpaca bundled up against the cold, the fire flickering and the cocoa steaming: Cosy mode, Blanket burrito, Hood up",
+        "new_until": "2026-12-26",
+        "section": None,
+    },
+    {
+        "slug": "snowman-friends",
+        "title": "Snowman Friends",
+        "spec": None,
+        # c1 the knitted hat's dark red, c2 the snowman's warm cream body
+        "c1": "#6c101c", "c2": "#ebca91",
+        # snow: 1, 3, 6, 7, 10. steam: 2. Captions: 1, 3, 9.
+        "sub": "12 animated stickers · a snowman in a red knitted hat, the snow falling and the cocoa steaming: Snowed in, Brr, Melting for you",
+        "new_until": "2026-12-26",
+        "section": None,
+    },
+    {
+        "slug": "cocoa-and-cookies",
+        "title": "Cocoa & Cookies",
+        "spec": None,
+        # c1 the raccoon's dark cocoa-brown markings, c2 a baked cookie
+        "c1": "#67250f", "c2": "#e3b283",
+        # steam: 2, 3, 4, 12. bubbles: 5 (the dunked cookie). Captions: 1, 5, 6.
+        "sub": "12 animated stickers · a raccoon baker in a red apron, the cocoa steaming and the dunked cookie bubbling: Cookie time, Dunk it, One more cookie",
+        "new_until": "2026-12-26",
+        "section": None,
+    },
+    {
+        "slug": "dear-santa",
+        "title": "Dear Santa",
+        "spec": None,
+        # c1 the dark red of the hat and stripes, c2 the elf's peach skin and letter paper
+        "c1": "#7b121f", "c2": "#edc9bd",
+        # hearts: 3, 12. confetti: 11. Captions: 1, 2, 5.
+        "sub": "12 animated stickers · a little elf writing to Santa and posting the letter, with confetti when the wish comes true: Dear Santa, I was good (mostly), Very long list",
+        "new_until": "2026-12-26",
+        "section": None,
+    },
+    {
+        "slug": "secret-santa",
+        "title": "Secret Santa",
+        "spec": None,
+        # c1 the darkest brown-red of the jumper, c2 the fox's orange fur
+        "c1": "#481b1d", "c2": "#d7874e",
+        # sheen: 7, 9, 12 (the gift boxes). confetti: 10, 11. Captions: 2, 4, 8.
+        "sub": "12 animated stickers · a fox in a Santa hat at the gift swap, the boxes catching the light and confetti flying as the paper comes off: Is it socks?, Receipt please, Budget is how much?",
+        "new_until": "2026-12-26",
+        "section": None,
+    },
+    {
+        "slug": "wrapping-fail",
+        "title": "Wrapping Fail",
+        "spec": None,
+        # c1 the dark red of the bunny's jacket, c2 the gold wrapping paper
+        "c1": "#541d1e", "c2": "#d4a658",
+        # sheen: 2, 4 (the tape), 6. glitter: 7 (the ribbon). Captions: 2, 7, 8.
+        "sub": "12 animated stickers · a white bunny losing to the wrapping, the tape shining and the ribbon glittering: Tape everywhere, Ribbon chaos, Perfect (almost)",
+        "new_until": "2026-12-26",
+        "section": None,
+    },
+    {
+        "slug": "christmas-eve-mouse",
+        # The pack's own name. The free scene christmas-eve is also "Christmas Eve": see thread
+        # #199. The sub starts with the mouse so the two cards differ in their first words.
+        "title": "Christmas Eve",
+        "spec": None,
+        # c1 the dark red of the pyjamas, c2 the candle and lamp light
+        "c1": "#61141a", "c2": "#e7ba5f",
+        # glow: 6 (the lamp). flicker: 10 (the candle). zzz: 9. Captions: 2, 4, 12.
+        "sub": "12 animated stickers · a mouse in pyjamas who can't sleep before Christmas, the Zzz rising and the candle flickering: Can't sleep, Listening for bells, He came!",
+        "new_until": "2026-12-26",
+        "section": None,
+    },
+    {
+        "slug": "thank-you-bear",
+        "title": "Thank You!",
+        "spec": None,
+        # c1 the red sweater, c2 the bear's light muzzle
+        "c1": "#b61f33", "c2": "#f4d8a5",
+        # hearts: 1, 5, 6. snow: 12. Captions: 1, 9, 8.
+        "sub": "12 animated stickers · a bear cub in a red sweater saying thank you for a present, hearts floating up and snow falling: Love it!, You remembered!, I'll treasure it",
+        "new_until": "2026-12-26",
+        "section": None,
+    },
+    {
+        "slug": "after-christmas",
+        "title": "After Christmas",
+        "spec": None,
+        # c1 the dark red of the striped pyjamas, c2 the koala's grey fur
+        "c1": "#542b29", "c2": "#b2b0b5",
+        # zzz: 3, 5. snow: 11. Captions: 2, 4, 3.
+        "sub": "12 animated stickers · a koala in striped pyjamas in the slow days after Christmas, the Zzz rising and the snow falling: Leftovers again, What day is it?, Still in pyjamas",
+        # Later than the rest: these stickers are for 26 Dec to New Year. 2 Jan is the last day
+        # before a rebuild sends Christmas to the end of Festivals (#176).
+        "new_until": "2027-01-02",
+        "section": None,
+    },
     {
         "slug": "caught",
         "title": "Caught",
