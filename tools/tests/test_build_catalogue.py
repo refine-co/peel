@@ -156,7 +156,7 @@ class NoNewFreePacks(unittest.TestCase):
     """Yow, 30 Nov 2026: "no more free pack from now on"; "Dayleaf stays free"."""
 
     def test_a_new_pack_left_out_of_paid_ids_is_refused(self):
-        self.assertEqual(bc.free_but_new([{"id": "christmas-pup", "kind": "pack"}]), ["christmas-pup"])
+        self.assertEqual(bc.free_but_new([{"id": "not-yet-priced", "kind": "pack"}]), ["not-yet-priced"])
 
     def test_a_new_scene_left_out_of_paid_ids_is_refused(self):
         self.assertEqual(bc.free_but_new([{"id": "snowy-lighthouse", "kind": "scene"}]), ["snowy-lighthouse"])
@@ -170,6 +170,17 @@ class NoNewFreePacks(unittest.TestCase):
 
     def test_dayleaf_pages_stay_free(self):
         self.assertEqual(bc.free_but_new([{"id": "new-year-fireworks", "kind": "template"}]), [])
+
+    def test_the_christmas_run_is_sold_and_vaulted(self):
+        run = ["merry-everything", "countdown", "secret-santa", "santa-off-duty", "tropical-christmas",
+               "dear-santa", "black-cat-christmas", "christmas-pup", "wrapping-fail", "christmas-eve-mouse",
+               "thank-you-bear", "sweater-weather", "snowman-friends", "cocoa-and-cookies", "after-christmas"]
+        for pack_id in run:
+            self.assertIn(pack_id, bc.PAID_IDS)
+            self.assertGreaterEqual(bc.NEEDS_BY_ID[pack_id], 50)
+            self.assertRegex(bc.VAULT[pack_id], r"^[a-z0-9]{10}$")
+        tokens = list(bc.VAULT.values())
+        self.assertEqual(len(tokens), len(set(tokens)))
 
     def test_the_grandfathered_list_is_not_also_sold(self):
         self.assertEqual(bc.FREE_BEFORE_30_NOV_2026 & bc.PAID_IDS, frozenset())

@@ -95,6 +95,24 @@ NEEDS_BY_ID: dict[str, int] = {
     "half-of-this": 50,
     # Caught (22 November 2026), paid, for the same reason as the Christmas packs.
     "caught": 50,
+    # The Christmas run (30 November 2026), paid, for the same reason as the Christmas packs.
+    # 2.5.22 (versionCode 72) also carries their fingerprints, but needs stays 50: every 2.5.x
+    # build reads `paid` from this list, and 72 would grey them out on every phone until it updates.
+    "merry-everything": 50,
+    "countdown": 50,
+    "secret-santa": 50,
+    "santa-off-duty": 50,
+    "tropical-christmas": 50,
+    "dear-santa": 50,
+    "black-cat-christmas": 50,
+    "christmas-pup": 50,
+    "wrapping-fail": 50,
+    "christmas-eve-mouse": 50,
+    "thank-you-bear": 50,
+    "sweater-weather": 50,
+    "snowman-friends": 50,
+    "cocoa-and-cookies": 50,
+    "after-christmas": 50,
     # First Lamp is free, and 2.5.3 (versionCode 53) is the release that can tell: it is
     # the first build that reads a scene's price from this list instead of only from the
     # compiled one. An older build has never heard of the scene, and an unknown scene is
@@ -141,6 +159,23 @@ PAID_IDS: set[str] = {
     # 2026). Built to answer a search with no supply: people type "animated christmas stickers"
     # and get still clipart.
     "caught",
+    # The Christmas run, 15 animated packs of 12 (verifier #105, 30 Nov 2026). Paid, as every pack
+    # is from that day (Yow: "no more free pack from now on").
+    "merry-everything",
+    "countdown",
+    "secret-santa",
+    "santa-off-duty",
+    "tropical-christmas",
+    "dear-santa",
+    "black-cat-christmas",
+    "christmas-pup",
+    "wrapping-fail",
+    "christmas-eve-mouse",
+    "thank-you-bear",
+    "sweater-weather",
+    "snowman-friends",
+    "cocoa-and-cookies",
+    "after-christmas",
     # The two paid scenes. They were never listed here, because until 2.5.3 the app decided
     # a scene entirely from FreeContent.SCENES and an unknown scene was paid, so the flag
     # had nothing to do. 2.5.3 lets the catalogue say a scene is free -- which is what frees
@@ -449,6 +484,22 @@ VAULT: dict[str, str] = {
     "half-of-this": "ybpnez5zv9",
     # Caught, 22 November 2026. Permanent once published.
     "caught": "p5w2fde3j3",
+    # The Christmas run, 15 packs passed 30 November 2026 (#105). Permanent once published.
+    "merry-everything": "2hrcaa1dv3",
+    "countdown": "x8fj2nccyh",
+    "secret-santa": "qrc1mgtkrc",
+    "santa-off-duty": "9kqgm2xdnl",
+    "tropical-christmas": "4plo7q1e04",
+    "dear-santa": "v3e7rm38wi",
+    "black-cat-christmas": "eh4ie55f6o",
+    "christmas-pup": "zofd9hqxou",
+    "wrapping-fail": "sb4lqk6989",
+    "christmas-eve-mouse": "ock2ug3j9d",
+    "thank-you-bear": "vzk4xgat03",
+    "sweater-weather": "uimrdt3mvo",
+    "snowman-friends": "ioaehyovzz",
+    "cocoa-and-cookies": "ctqem5j33c",
+    "after-christmas": "xv7u6l0cmm",
 }
 
 # The inline thumbnail. 192 px because a grid cell is 500-560 px on a 3x display and 96 would
