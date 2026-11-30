@@ -271,6 +271,28 @@ CATEGORY_BY_ID: dict[str, str] = {
     "knitted-friends": "festivals",
     "velvet-tartan": "festivals",
     "sweet-season": "festivals",
+    # The Christmas run of 30 November 2026, in Festivals like the other Christmas items (Design #176).
+    # Five of these ids are not built yet; an id with no file matches nothing.
+    "merry-everything": "festivals",
+    "merry-christmas-six-ways": "festivals",
+    "countdown": "festivals",
+    "group-chat-roles": "festivals",
+    "tropical-christmas": "festivals",
+    "black-cat-christmas": "festivals",
+    "christmas-pup": "festivals",
+    "santa-off-duty": "festivals",
+    "sweater-weather": "festivals",
+    "reindeer-moods": "festivals",
+    "smart-cookie": "festivals",
+    "snowman-friends": "festivals",
+    "cocoa-and-cookies": "festivals",
+    "dear-santa": "festivals",
+    "secret-santa": "festivals",
+    "wrapping-fail": "festivals",
+    "christmas-eve-mouse": "festivals",
+    "dinner-survival": "festivals",
+    "thank-you-bear": "festivals",
+    "after-christmas": "festivals",
 }
 
 # What leads More fun. The list's own order is the page's order: the app shows categories in the
@@ -305,7 +327,17 @@ RUNS: dict[str, list[str]] = {
     "christmas": [
         "christmas-eve", "christmas-market", "aurora-cabin", "santas-workshop",
         "last-tram-home", "gingerbread-kitchen", "rooftop-sleigh",
-        "merry-bright", "caught", "half-of-this", "ho-ho-oops", "cosy-windows",
+        # Merry & Bright stays the first pack: it carries the shelf heading. Then the 20 packs of
+        # 30 November 2026 (Design #176): greetings, then everyday December moods and characters,
+        # then the packs tied to one moment, in the order the moment comes. New before live, so
+        # someone who has looked since 9 November sees something new at the top.
+        "merry-bright",
+        "merry-everything", "merry-christmas-six-ways", "countdown", "group-chat-roles",
+        "tropical-christmas", "black-cat-christmas", "christmas-pup", "santa-off-duty",
+        "sweater-weather", "reindeer-moods", "smart-cookie", "snowman-friends",
+        "cocoa-and-cookies", "dear-santa", "secret-santa", "wrapping-fail",
+        "christmas-eve-mouse", "dinner-survival", "thank-you-bear", "after-christmas",
+        "caught", "half-of-this", "ho-ho-oops", "cosy-windows",
         "knitted-friends", "velvet-tartan", "sweet-season",
     ],
     "year-round": [
