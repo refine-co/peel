@@ -496,6 +496,13 @@ def main():
     )
 
     page.write_text(src)
+    # packs.html keeps a "N scenes" chip in its hero that links here; keep it on the real count.
+    packs = SITE / "packs.html"
+    packs.write_text(re.sub(
+        r'(<span class="chip"><a href="scenes\.html">)\d+ scenes(</a></span>)',
+        lambda m: f"{m.group(1)}{len(cards)} scenes{m.group(2)}",
+        packs.read_text(),
+    ))
     total = sum(c.count('class="piece') for c in cards)
     print(f"\nscenes.html: {len(cards)} scenes, {total} pieces"
           f"{'' if DOWNLOADS_LIVE else ', downloads held back'}")
