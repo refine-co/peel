@@ -71,21 +71,22 @@ class TwoLists(unittest.TestCase):
         self.assertEqual(len(kept), 80)
         self.assertEqual(out, [])
 
-    def test_the_first_list_is_cut_from_the_end_to_120(self):
-        items = overlay(170)
-        kept, out = bc.first_list(items, dump)
-        self.assertEqual(kept, items[:120])
-        self.assertEqual(out, items[120:])
-        bc.within_limits("catalogue.json", dump(kept))
-        bc.within_limits("catalogue-2.json", dump(items), bc.MAX_ITEMS_2, bc.MAX_BYTES_2)
+    def test_the_first_list_refuses_121_rather_than_cutting(self):
+        # Nothing leaves the old list silently any more (general scenes §6a): the fix is a name.
+        with self.assertRaises(SystemExit) as e:
+            bc.first_list(overlay(121), dump, leave_out=[])
+        self.assertIn("121 items", str(e.exception))
+        self.assertIn("Name 1 more in OLD_LIST_LEAVE_OUT", str(e.exception))
+        pages = [dict(i, kind="template") for i in overlay(121)]
+        kept, out = bc.first_list(pages, dump, leave_out=["item-7"])
+        self.assertEqual(len(kept), 120)
+        self.assertEqual([i["id"] for i in out], ["item-7"])
 
-    def test_the_first_list_is_cut_to_512_kib(self):
+    def test_the_first_list_refuses_over_512_kib_rather_than_cutting(self):
         items = overlay(110, pad=5400)          # about 5.4 KB an entry, as measured on the live list
-        kept, out = bc.first_list(items, dump)
-        self.assertLess(len(kept), 110)
-        self.assertEqual(kept + out, items)
-        self.assertLessEqual(len(dump(kept).encode()), bc.MAX_BYTES)
-        self.assertGreater(len(dump(kept + out[:1]).encode()), bc.MAX_BYTES)
+        with self.assertRaises(SystemExit) as e:
+            bc.first_list(items, dump, leave_out=[])
+        self.assertIn("bytes is over the 524,288", str(e.exception))
 
     def test_items_only_a_newer_build_can_open_are_left_out_first(self):
         items = overlay(3)
@@ -206,6 +207,34 @@ class NoNewFreePacks(unittest.TestCase):
             if e["id"] in self.XMAS9:
                 self.assertTrue(e.get("paid"), e["id"])
 
+    G20_WAVE_1 = ["dragons-library", "cloud-whale-ferry", "wizards-kitchen", "capybara-hot-spring",
+                  "moon-bakery", "underwater-tea-party", "mushroom-village", "floating-island-harbour",
+                  "treehouse-town", "snail-caravan-market"]
+
+    def test_wave_1_of_the_general_scenes_is_sold(self):
+        """2 Dec 2026, Yow general scenes #44: ten paid scenes, needs 50, cosy, in Design's order."""
+        for scene_id in self.G20_WAVE_1:
+            self.assertIn(scene_id, bc.PAID_IDS)
+            self.assertEqual(bc.NEEDS_BY_ID[scene_id], 50)
+            self.assertEqual(bc.CATEGORY_BY_ID[scene_id], "cosy")
+        run = bc.RUNS["year-round"]
+        self.assertEqual([i for i in run if i in self.G20_WAVE_1], self.G20_WAVE_1)
+        self.assertEqual(bc.free_but_new([{"id": i, "kind": "scene"} for i in self.G20_WAVE_1]), [])
+
+    def test_the_built_lists_carry_wave_1_as_paid_on_both_lists(self):
+        second = {e["id"]: e for e in json.loads((bc.SITE / "catalogue-2.json").read_text())["items"]}
+        first = {e["id"]: e for e in json.loads((bc.SITE / "catalogue.json").read_text())["items"]}
+        for scene_id in self.G20_WAVE_1:
+            for listed in (second, first):
+                e = listed[scene_id]
+                self.assertEqual((e["kind"], e.get("paid"), e["needs"], e.get("category")),
+                                 ("scene", True, 50, "cosy"), scene_id)
+        # Old phones see everything after wave 1 (general scenes plan §6a).
+        self.assertEqual(len(first), 114)
+        self.assertEqual(set(first), set(second))
+        self.assertIn("wedding", first)
+        self.assertIn("winged-envelope", first)
+
     def test_the_grandfathered_list_is_not_also_sold(self):
         self.assertEqual(bc.FREE_BEFORE_30_NOV_2026 & bc.PAID_IDS, frozenset())
 
@@ -250,6 +279,211 @@ class ThumbSize(unittest.TestCase):
                 self.assertLessEqual(longest_side(e["thumb"]), bc.INLINE_MAX, e["id"])
         for e in first:
             self.assertLessEqual(longest_side(e["thumb"]), bc.INLINE_MAX, e["id"])
+
+
+def kinded(*specs) -> list[dict]:
+    """Items from (id, kind, paid) triples, every one openable by 2.5.21."""
+    return [{"id": i, "kind": k, "needs": 50, "thumb": "", **({"paid": True} if p else {})}
+            for i, k, p in specs]
+
+
+class OldListLeaveOut(unittest.TestCase):
+    """OLD_LIST_LEAVE_OUT and its guards (general scenes plan §6a, Design #24)."""
+
+    ITEMS = kinded(("xmas-pack", "pack", True), ("free-pack", "pack", False),
+                   ("g-scene", "scene", True), ("autumn", "template", False))
+
+    def test_wave_1_leaves_nothing_out(self):
+        self.assertEqual(bc.OLD_LIST_LEAVE_OUT, [])
+
+    def test_a_named_page_leaves_the_old_list_only(self):
+        kept, out = bc.first_list(self.ITEMS, dump, leave_out=["autumn"])
+        self.assertEqual([i["id"] for i in kept], ["xmas-pack", "free-pack", "g-scene"])
+        self.assertEqual([i["id"] for i in out], ["autumn"])
+
+    def test_a_paid_pack_is_never_left_out(self):
+        with self.assertRaises(SystemExit) as e:
+            bc.first_list(self.ITEMS, dump, leave_out=["autumn", "xmas-pack"])
+        self.assertIn("paid pack xmas-pack", str(e.exception))
+
+    def test_a_scene_or_a_free_pack_may_be_left_out(self):
+        # A scene 2.5.21 does not know stays locked; a free pack is free anyway.
+        kept, _ = bc.first_list(self.ITEMS, dump, leave_out=["g-scene", "free-pack"])
+        self.assertEqual([i["id"] for i in kept], ["xmas-pack", "autumn"])
+
+    def test_an_unknown_or_repeated_name_is_refused(self):
+        for bad, said in ((["autum"], "autum, which is not in the list"),
+                          (["autumn", "autumn"], "autumn twice")):
+            with self.assertRaises(SystemExit) as e:
+                bc.first_list(self.ITEMS, dump, leave_out=bad)
+            self.assertIn(said, str(e.exception))
+
+    def test_design_order_for_after_wave_2_is_all_dayleaf_pages(self):
+        first_four = ["autumn", "spring", "cake-slice", "bus"]     # Design #24
+        for page in first_four:
+            self.assertIn(page, bc.TEMPLATE_TITLES)
+
+
+class OldListTiers(unittest.TestCase):
+    def test_the_floor_is_2_5_21s_forty(self):
+        self.assertEqual(len(bc.FLOOR_2_5_21), 40)
+        self.assertIn("christmas-market", bc.FLOOR_2_5_21)
+        self.assertNotIn("reindeer-stable", bc.FLOOR_2_5_21)     # 2 Dec: list only
+
+    def test_each_kind_gets_its_tier(self):
+        self.assertEqual(bc.old_tier({"id": "christmas-market", "kind": "scene"}), (64, 40))
+        self.assertEqual(bc.old_tier({"id": "say-it", "kind": "pack"}), (64, 40))
+        self.assertIsNone(bc.old_tier({"id": "reindeer-stable", "kind": "scene"}))
+        self.assertEqual(bc.old_tier({"id": "after-christmas", "kind": "pack"}), (bc.INLINE_MAX, 60))
+        self.assertEqual(bc.old_tier({"id": "autumn", "kind": "template"}), (112, 60))
+
+    def test_the_live_old_list_is_read_whole_by_2_5_21(self):
+        live = (bc.SITE / "catalogue.json").read_text()
+        ids = [i["id"] for i in json.loads(live)["items"]]
+        self.assertEqual(bc.parse_2_5_21(live), ids)
+
+
+def entry(i: int, **over) -> dict:
+    e = {"id": f"s{i}", "kind": "scene", "title": "T", "size": "1 KB",
+         "file": f"https://peel.refineco.app/scenes/s{i}.chill", "thumb": ""}
+    e.update(over)
+    return e
+
+
+class Mirror2521(unittest.TestCase):
+    """parse_2_5_21 keeps and drops what Catalogue.parse() at v2.5.21 keeps and drops."""
+
+    def ids(self, items, v=1):
+        return bc.parse_2_5_21(json.dumps({"v": v, "items": items}))
+
+    def test_a_good_item_is_kept(self):
+        self.assertEqual(self.ids([entry(0)]), ["s0"])
+
+    def test_only_the_first_120_are_read(self):
+        self.assertEqual(len(self.ids([entry(i) for i in range(125)])), 120)
+
+    def test_bad_items_are_dropped_and_the_rest_kept(self):
+        bad = [
+            entry(1, thumb="A" * (64 * 1024 + 1)),                       # thumb over the cap
+            {k: v for k, v in entry(2).items() if k != "title"},          # a required field missing
+            entry(3, title="‮"),                                     # title cleans to nothing
+            entry(4, file="https://example.com/scenes/s4.chill"),        # not Peel's host
+            entry(5, file="https://peel.refineco.app/other/s5.chill"),   # not Peel's directory
+            entry(6, kind="pack"),                                        # .chill claimed as a pack
+            entry(7, kind="sticker"),                                     # unknown kind
+            entry(8, file="https://peel.refineco.app:443/scenes/s8.chill"),  # a port
+            entry(0),                                                     # a repeated id
+        ]
+        self.assertEqual(self.ids([entry(0)] + bad + [entry(9, thumb="A" * 64 * 1024)]), ["s0", "s9"])
+
+    def test_a_bad_file_is_refused_whole(self):
+        self.assertIsNone(self.ids([entry(0)], v=2))
+        self.assertIsNone(bc.parse_2_5_21("{not json"))
+        self.assertIsNone(bc.parse_2_5_21(json.dumps({"v": 1, "items": [entry(0)]})
+                                          + " " * bc.MAX_BYTES))
+
+    def test_the_build_refuses_a_list_2_5_21_would_shrink(self):
+        text = json.dumps({"v": 1, "items": [entry(0), entry(1, thumb="A" * 70000)]})
+        with self.assertRaises(SystemExit) as e:
+            bc.read_as_2_5_21(text, ["s0", "s1"])
+        self.assertIn("would drop s1", str(e.exception))
+        self.assertIs(bc.read_as_2_5_21(text, ["s0"]), text)
+
+
+class SecondListUntouched(unittest.TestCase):
+    """Verifier #19: catalogue-2.json built with the old-list change is byte for byte the one
+    built without it. Runs main() twice on a small copy of the site, tiers on and off."""
+
+    FILES = ["packs/say-it.peel", "packs/xv7u6l0cmm/after-christmas.peel",
+             "scenes/lantern-alley.chill", "scenes/reindeer-stable.chill",
+             "dayleaf/autumn.webp", "dayleaf/night-market.webp"]
+
+    def build(self, root: pathlib.Path, tiers: bool) -> tuple[bytes, bytes]:
+        import contextlib, io, shutil
+        site, assets = root / "site", root / "assets"
+        for rel in self.FILES:
+            (site / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(bc.SITE / rel, site / rel)
+        shutil.copytree(bc.SITE / "dayleaf" / "fx", site / "dayleaf" / "fx")
+        names = ("SITE", "PACKS_DIR", "SCENES_DIR", "TEMPLATES_DIR", "TEMPLATE_FX_DIR", "ASSETS",
+                 "THUMBS", "PREVIEWS", "SITE_PREVIEWS", "OLD_LIST_TIERS")
+        saved = {n: getattr(bc, n) for n in names}
+        try:
+            bc.SITE, bc.PACKS_DIR, bc.SCENES_DIR = site, site / "packs", site / "scenes"
+            bc.TEMPLATES_DIR, bc.TEMPLATE_FX_DIR = site / "dayleaf", site / "dayleaf" / "fx"
+            bc.ASSETS, bc.THUMBS, bc.PREVIEWS = assets, assets / "catalogue", assets / "previews"
+            bc.SITE_PREVIEWS, bc.OLD_LIST_TIERS = site / "packs" / "img", tiers
+            with contextlib.redirect_stdout(io.StringIO()):
+                bc.main()
+        finally:
+            for n, v in saved.items():
+                setattr(bc, n, v)
+        return (site / "catalogue-2.json").read_bytes(), (site / "catalogue.json").read_bytes()
+
+    def test_catalogue_2_is_byte_identical_with_and_without_tiers(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
+            second_on, first_on = self.build(pathlib.Path(a), tiers=True)
+            second_off, first_off = self.build(pathlib.Path(b), tiers=False)
+        self.assertEqual(second_on, second_off)
+        # And the switch did something, so the equality above is not two untiered builds.
+        self.assertNotEqual(first_on, first_off)
+        self.assertLess(len(first_on), len(first_off))
+
+
+class SceneRail(unittest.TestCase):
+    """The scenes.html rail draws scene pictures at INLINE_MAX, not catalogue-2.json's 420 px
+    (general scenes, wave 1: 559 KB page instead of 979 KB). The 22 cards live before wave 1 stay
+    byte for byte as they were (sha256 of each card, read from scenes.html at 8749b5d)."""
+
+    LIVE_CARDS = {
+        "christmas-eve": "46dff2305f145ae1bd2fb3cfe4c07b93c5f29f2dbaca5ec9dfb080f6be549209",
+        "christmas-morning": "392b00cfbdc7d4da806c8619dd872a77366e4a2278bcdc09aea364bc091fd47e",
+        "snowy-lighthouse": "6ff8a941b11e7243bf54670d0979ad3c12273b9e9ffc0d5247de2b6561598afd",
+        "cocoa-cafe": "5c4f9dd3fe6a274cc24b8b86a41f58f8357dd00281ab1bce23f4ee8dd0434843",
+        "beach-christmas": "79968528ea2fc33396529378e1e73cf262a029bebe117c569585add7c0e29c9e",
+        "toy-shop-after-hours": "8a19dbb4c10e1831b78fd48cb4296f67353193de7b3e731db93916978d896b99",
+        "sledding-hill": "895ec9b4e48d46b4ae7acdf68ed23677f5d83580b53b02808e79d73ccec92103",
+        "reindeer-stable": "504bb00cf153517eb754bc30f9ab0988a86c1bba5c31e7869ce04a51f5364533",
+        "tree-farm-at-dusk": "8c3a53a857596189d123875ba86afcfec80f1df464dd8d777481f5a6eb1c846f",
+        "north-pole-post-office": "ebf2b9db3271fa312e2519310e2cd750fd24b5462e3e5c2bcbab0ca831a18ef6",
+        "christmas-market": "5f84ff712f3984be4aca12f593d0c9c622acd3b23dcc38718c52044bd40730bb",
+        "aurora-cabin": "54a81a483287d9dfc133f02a3135c720e16bdcd9331c73db50878474773508d0",
+        "santas-workshop": "da4deb9681e0dc3d5d8b3357a8d56edefcc2672f3f4ea0e9620232f19577a7a1",
+        "last-tram-home": "a7ee01b5e8c778a458427f60350fce978821e1ed040031e42f3906d60dec5cc1",
+        "gingerbread-kitchen": "4eb946d0a703c8809e326944a9b08b160d7d0e0689dda5da0d2cb83f2bc6a11d",
+        "rooftop-sleigh": "9d58e09bb192216be5ef549952a68cf38fce75936b03e1045ca82f1441607a7c",
+        "village-night": "22d2ca10cd943b5ca5d4742f053d2335f8a2b2fd0a11391a163d29c4f6b11394",
+        "lantern-alley": "81c4e6b83b5f2b4909b7a6f29c53eca404826de34e173c7e2af0017883354f2f",
+        "firefly-jar": "2efff6a49e787edb5d8de23e6dd4e154aa1adbcd4b43427cf8c6674a3a845a9d",
+        "knock-twice": "60021d4c114ae8f4f136fb5bd31558314e5bfb491e60e99f499238a6caaf1faa",
+        "first-lamp": "8890183f45a189f82f50b99978144b8568b582203dd251213c75e1170b01c288",
+        "deepavali-doorstep": "27aca9f670386ef6cfba0d7980dea0f4d89ff807ba5f92cfa2511db42bd21ec3",
+    }
+
+    @staticmethod
+    def rail_cards() -> dict:
+        import re
+        html = (bc.SITE / "scenes.html").read_text()
+        rail = re.search(r"<!-- scenedeck:start -->.*?<!-- scenedeck:end -->", html, re.S).group(0)
+        return {m.group(2): m.group(1) for m in re.finditer(
+            r'(<button class="pcard[^"]*" [^>]*id="tab-([a-z0-9-]+)".*?</button>)', rail, re.S)}
+
+    def test_the_live_cards_are_unchanged(self):
+        import hashlib
+        cards = self.rail_cards()
+        for slug, digest in self.LIVE_CARDS.items():
+            self.assertEqual(hashlib.sha256(cards[slug].encode()).hexdigest(), digest, slug)
+
+    def test_rail_pictures_are_inline_max(self):
+        import base64, io, re
+        from PIL import Image
+        cards = self.rail_cards()
+        self.assertEqual(len(cards), 32)
+        for slug, card in cards.items():
+            for b64 in re.findall(r"data:image/webp;base64,([A-Za-z0-9+/=]+)", card):
+                side = max(Image.open(io.BytesIO(base64.b64decode(b64))).size)
+                self.assertLessEqual(side, bc.INLINE_MAX, slug)
 
 
 if __name__ == "__main__":

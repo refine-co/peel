@@ -139,6 +139,18 @@ NEEDS_BY_ID: dict[str, int] = {
     "reindeer-stable": 50,
     "tree-farm-at-dusk": 50,
     "north-pole-post-office": 50,
+    # The general scenes, wave 1 (2 December 2026), for the same reason. 50 keeps them on the old
+    # list for 2.5.0-2.5.21 (general scenes plan §6a, Yow #13).
+    "dragons-library": 50,
+    "cloud-whale-ferry": 50,
+    "wizards-kitchen": 50,
+    "capybara-hot-spring": 50,
+    "moon-bakery": 50,
+    "underwater-tea-party": 50,
+    "mushroom-village": 50,
+    "floating-island-harbour": 50,
+    "treehouse-town": 50,
+    "snail-caravan-market": 50,
 }
 
 # Packs that are sold. Peel 2.4.1 (versionCode 25) reads `paid` from the fetched list, so a paid
@@ -196,6 +208,8 @@ PAID_IDS: set[str] = {
     "christmas-market", "aurora-cabin", "santas-workshop", "last-tram-home", "gingerbread-kitchen", "rooftop-sleigh",
     # Christmas 2026, nine more paid scenes (Yow: "Yes, upload all 9", 2 Dec 2026, festival thread #358).
     "christmas-morning", "snowy-lighthouse", "cocoa-cafe", "beach-christmas", "toy-shop-after-hours", "sledding-hill", "reindeer-stable", "tree-farm-at-dusk", "north-pole-post-office",
+    # The general scenes, wave 1, ten paid year-round scenes (Yow: "Yes, deploy wave 1", general scenes #44).
+    "dragons-library", "cloud-whale-ferry", "wizards-kitchen", "capybara-hot-spring", "moon-bakery", "underwater-tea-party", "mushroom-village", "floating-island-harbour", "treehouse-town", "snail-caravan-market",
 }
 
 # The packs and scenes that were free on 30 November 2026, and the only ones that may stay so.
@@ -254,6 +268,17 @@ CATEGORY_BY_ID: dict[str, str] = {
     # Scenes carry one too, for later; More fun keeps its single Scenes ring for now.
     "firefly-jar": "cosy",
     "lantern-alley": "cosy",
+    # The general scenes, wave 1 (2 December 2026), beside the other year-round scenes.
+    "dragons-library": "cosy",
+    "cloud-whale-ferry": "cosy",
+    "wizards-kitchen": "cosy",
+    "capybara-hot-spring": "cosy",
+    "moon-bakery": "cosy",
+    "underwater-tea-party": "cosy",
+    "mushroom-village": "cosy",
+    "floating-island-harbour": "cosy",
+    "treehouse-town": "cosy",
+    "snail-caravan-market": "cosy",
     "village-night": "cosy",
     "knock-twice": "halloween",
     # The Deepavali shelf. Not published until 2.5.0 is live: these ids exist here so the day
@@ -368,7 +393,11 @@ RUNS: dict[str, list[str]] = {
     ],
     "year-round": [
         "reactions", "say-it", "gleany-naughty", "oyen-kampung",
-        "firefly-jar", "lantern-alley", "village-night",
+        "firefly-jar",
+        # The general scenes, wave 1, in Design's year-round order (design-g20-table.json).
+        "dragons-library", "cloud-whale-ferry", "wizards-kitchen", "capybara-hot-spring", "moon-bakery",
+        "underwater-tea-party", "mushroom-village", "floating-island-harbour", "treehouse-town", "snail-caravan-market",
+        "lantern-alley", "village-night",
     ],
     "halloween": [
         "just-lurking", "low-light", "ghost-says", "moth-lights", "dead-honest", "sir-crow",
@@ -598,19 +627,181 @@ def within_limits(name: str, text: str, max_items: int = MAX_ITEMS, max_bytes: i
     return text
 
 
-def first_list(items: list[dict], dump) -> tuple[list[dict], list[dict]]:
+# What catalogue.json leaves out on purpose, by name, so phones on 2.5.21 and older see everything
+# else (Yow, general scenes #13, #22). Nothing is cut silently any more: a list over 120 items or
+# 512 KiB stops the build, and the fix is a name here. The order is Design's (general scenes #24):
+# Dayleaf pages, least wanted through December and January first. After wave 2 of the general
+# scenes the first four go (autumn, spring, cake-slice, bus); each paid New Year pack after that
+# takes the next one. Every id here stays in catalogue-2.json.
+OLD_LIST_LEAVE_OUT: list[str] = []
+
+
+def first_list(items: list[dict], dump, leave_out=None) -> tuple[list[dict], list[dict]]:
     """(what catalogue.json keeps, what it leaves out), for builds up to 2.5.21.
 
-    An item those builds cannot open is left out first: they would only grey it. Then items are
-    cut from the end of the list, which the season order has made the least timely (the Dayleaf
-    pages go first, then the shelves furthest from their date), until both limits hold. [dump]
-    turns a list of items into the file's text, so the bytes are measured exactly as written."""
-    kept = [i for i in items if i["needs"] <= LAST_FIRST_LIST_BUILD]
-    dropped = [i for i in items if i["needs"] > LAST_FIRST_LIST_BUILD]
-    kept, cut = kept[:MAX_ITEMS], kept[MAX_ITEMS:]
-    while kept and len(dump(kept).encode("utf-8")) > MAX_BYTES:
-        cut.insert(0, kept.pop())
-    return kept, dropped + cut
+    Left out: an item those builds cannot open (they would only grey it), and the ids named in
+    [leave_out] (OLD_LIST_LEAVE_OUT by default). Everything else is kept, or the build stops.
+
+    A paid pack is never left out. 2.5.21 knows the Christmas-run packs only from this list, and a
+    pack it has no `paid` entry for is free to import from the website. A scene left out stays
+    locked (an unknown scene is paid) and a Dayleaf page is free anyway, so either may go.
+
+    [dump] turns a list of items into the file's text, so the bytes are measured as written."""
+    leave_out = OLD_LIST_LEAVE_OUT if leave_out is None else leave_out
+    by_id = {i["id"]: i for i in items}
+    twice = sorted({x for x in leave_out if leave_out.count(x) > 1})
+    if twice:
+        raise SystemExit(f"OLD_LIST_LEAVE_OUT names {', '.join(twice)} twice")
+    unknown = [x for x in leave_out if x not in by_id]
+    if unknown:
+        raise SystemExit(f"OLD_LIST_LEAVE_OUT names {', '.join(unknown)}, which is not in the list")
+    paid = [x for x in leave_out if by_id[x]["kind"] == "pack" and by_id[x].get("paid")]
+    if paid:
+        raise SystemExit(f"OLD_LIST_LEAVE_OUT names the paid pack {', '.join(paid)}: Peel 2.5.21 "
+                         "would import it free from the website. Leave out a Dayleaf page instead.")
+    named = set(leave_out)
+    kept = [i for i in items if i["needs"] <= LAST_FIRST_LIST_BUILD and i["id"] not in named]
+    dropped = [i for i in items if i["needs"] > LAST_FIRST_LIST_BUILD or i["id"] in named]
+    if len(kept) > MAX_ITEMS:
+        raise SystemExit(f"catalogue.json: {len(kept)} items is over the {MAX_ITEMS} Peel 2.5.21 "
+                         f"reads. Name {len(kept) - MAX_ITEMS} more in OLD_LIST_LEAVE_OUT (Design's "
+                         "order, general scenes #24). Nothing written.")
+    size = len(dump(kept).encode("utf-8"))
+    if size > MAX_BYTES:
+        raise SystemExit(f"catalogue.json: {size:,} bytes is over the {MAX_BYTES:,} Peel 2.5.21 "
+                         "accepts. Nothing written.")
+    return kept, dropped
+
+
+# The ids in Peel 2.5.21's own bundled list (assets/catalogue.json at tag v2.5.21, ae495c6, vc71):
+# 13 scenes and 27 packs. For these the app draws its bundled picture and ignores the list's
+# thumb (Catalogue.merge), so catalogue.json gives them a small one. Builds older than 2.5.21 that
+# lack one of these ids do draw it (general scenes #19: up to 32 ids). Fixed: 2.5.21 is shipped.
+FLOOR_2_5_21 = frozenset({
+    "aurora-cabin", "christmas-eve", "christmas-market", "deepavali-doorstep", "firefly-jar",
+    "first-lamp", "gingerbread-kitchen", "knock-twice", "lantern-alley", "last-tram-home",
+    "rooftop-sleigh", "santas-workshop", "village-night",
+    "caught", "cosy-windows", "dead-honest", "divine-blessings", "ghost-says", "gleany-naughty",
+    "half-of-this", "halloween", "halloween-night", "happy-deepavali", "ho-ho-oops",
+    "just-lurking", "knitted-friends", "kolam-lights", "lakshmi", "little-diya", "low-light",
+    "mayil", "merry-bright", "midnight-replies", "moth-lights", "oyen-kampung", "reactions",
+    "say-it", "sir-crow", "sweet-season", "velvet-tartan",
+})
+
+# The old list's pictures, by tier (general scenes plan §6a). catalogue.json only:
+# catalogue-2.json and every phone on 2.5.22 or later keep the pictures they have.
+OLD_FLOOR_THUMB = (64, 40)        # an id in FLOOR_2_5_21: 2.5.21 never draws it
+OLD_PACK_THUMB = (INLINE_MAX, 60)  # a pack card shows its own sticker; this is the fallback
+OLD_TEMPLATE_THUMB = (112, 60)    # a Dayleaf tile, a third of the sheet wide
+# A scene outside FLOOR_2_5_21 keeps INLINE_MAX at INLINE_QUALITY: it is the card 2.5.21 draws.
+OLD_LIST_TIERS = True
+
+
+def old_tier(item: dict):
+    """(longest side, WebP quality) of [item]'s picture in catalogue.json, or None to keep the
+    picture catalogue-2.json's build gave it."""
+    if not OLD_LIST_TIERS:
+        return None
+    if item["id"] in FLOOR_2_5_21:
+        return OLD_FLOOR_THUMB
+    return {"pack": OLD_PACK_THUMB, "template": OLD_TEMPLATE_THUMB}.get(item["kind"])
+
+
+# A mirror of Peel 2.5.21's reader (Catalogue.parse() and item(), PackDownloader.nameOf() and
+# MAX_CATALOGUE_BYTES at v2.5.21), run over the built catalogue.json before it is written. Only
+# the rules that keep or drop an item are copied; it is as strict as the app or stricter.
+_PEEL_HOSTS = {"peel.refineco.app"}
+_KIND_EXT = {"pack": ".peel", "scene": ".chill", "template": ".webp"}
+_CATALOGUE_TYPES = (".peel", ".chill", ".webp")
+_DIRS = ("/packs/", "/scenes/", "/dayleaf/")
+_APP_MAX_THUMB_CHARS = 64 * 1024   # Catalogue.MAX_THUMB_CHARS at 2.5.21; over it, dropped
+
+
+def _clean(raw, limit: int):
+    """Catalogue.clean: controls and bidi marks out, trimmed, cut to [limit], None if empty."""
+    if not isinstance(raw, str):
+        return None
+    text = "".join(c for c in raw if not (
+        ord(c) <= 0x1F or 0x7F <= ord(c) <= 0x9F or 0x200E <= ord(c) <= 0x200F
+        or 0x202A <= ord(c) <= 0x202E or 0x2066 <= ord(c) <= 0x2069)).strip()
+    return text[:limit] or None
+
+
+def _name_of(link: str):
+    """PackDownloader.nameOf with the catalogue's types."""
+    from urllib.parse import urlsplit
+    try:
+        u = urlsplit(link)
+        port = u.port
+    except ValueError:
+        return None
+    if u.scheme.lower() != "https" or (u.hostname or "").lower() not in _PEEL_HOSTS:
+        return None
+    if u.username is not None or u.password is not None or port is not None:
+        return None
+    name = u.path.rsplit("/", 1)[-1]
+    if not name or len(name) > 64:
+        return None
+    if any(not (c.isalnum() or c in "._-") for c in name) or name.startswith(".") or ".." in name:
+        return None
+    return name if name.endswith(_CATALOGUE_TYPES) else None
+
+
+def _item_2_5_21(o):
+    """Catalogue.item: the id, or None where 2.5.21 drops the entry."""
+    if not isinstance(o, dict):
+        return None
+    for key in ("id", "kind", "file", "title", "size"):   # getString: missing throws
+        if not isinstance(o.get(key), str):
+            return None
+    item_id = o["id"].strip()
+    if not item_id or len(item_id) > 200 or o["kind"] not in _KIND_EXT:
+        return None
+    file = o["file"]
+    if _name_of(file) is None or not any(d in file for d in _DIRS):
+        return None
+    if not file.endswith(_KIND_EXT[o["kind"]]):
+        return None
+    thumb = o.get("thumb", "")
+    if not isinstance(thumb, str) or len(thumb) > _APP_MAX_THUMB_CHARS:
+        return None
+    if _clean(o["title"], 80) is None or _clean(o["size"], 200) is None:
+        return None
+    return item_id
+
+
+def parse_2_5_21(text: str):
+    """The ids Peel 2.5.21 keeps from [text], in order, or None where it refuses the whole file."""
+    if len(text.encode("utf-8")) > MAX_BYTES:
+        return None
+    try:
+        root = json.loads(text)
+        if root.get("v", 1) > 1:
+            return None
+        array = root["items"]
+        if not isinstance(array, list):
+            return None
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return None
+    out, seen = [], set()
+    for o in array[:MAX_ITEMS]:
+        item_id = _item_2_5_21(o)
+        if item_id is not None and item_id not in seen:
+            seen.add(item_id)
+            out.append(item_id)
+    return out
+
+
+def read_as_2_5_21(text: str, intended: list[str]) -> str:
+    """[text] unchanged if Peel 2.5.21 keeps exactly [intended], in order; otherwise refuse."""
+    got = parse_2_5_21(text)
+    if got is None:
+        raise SystemExit("catalogue.json: Peel 2.5.21 would refuse the whole list. Nothing written.")
+    if got != intended:
+        lost = [i for i in intended if i not in got]
+        raise SystemExit(f"catalogue.json: Peel 2.5.21 would drop {', '.join(lost) or 'none'} "
+                         f"(keeps {len(got)} of {len(intended)}). Nothing written.")
+    return text
 
 
 # Bumped only when the shape changes in a way an older Peel could not read. A build in the wild
@@ -624,14 +815,15 @@ def human(n: int) -> str:
     return f"{kb/1024:.1f} MB" if kb >= 1024 else f"{kb:.0f} KB"
 
 
-def inline_thumb(path: pathlib.Path, inner: str, alpha: bool, size: int = INLINE_MAX) -> str:
+def inline_thumb(path: pathlib.Path, inner: str, alpha: bool, size: int = INLINE_MAX,
+                 quality: int = INLINE_QUALITY) -> str:
     """The item's own picture, small enough to travel inside the list."""
     with zipfile.ZipFile(path) as z:
         im = Image.open(io.BytesIO(z.read(inner)))
         im.thumbnail((size, size), Image.LANCZOS)
         buf = io.BytesIO()
         im.convert("RGBA" if alpha else "RGB").save(
-            buf, "WEBP", quality=INLINE_QUALITY, method=6)
+            buf, "WEBP", quality=quality, method=6)
     return base64.b64encode(buf.getvalue()).decode("ascii")
 
 
@@ -662,12 +854,13 @@ def thumb_fits(item_id: str, thumb: str) -> str:
 TEMPLATE_INLINE_MAX = 132
 
 
-def inline_picture(path: pathlib.Path) -> str:
+def inline_picture(path: pathlib.Path, size: int = TEMPLATE_INLINE_MAX,
+                   quality: int = INLINE_QUALITY) -> str:
     """Like [inline_thumb], for a picture that is a file rather than an archive member."""
     im = Image.open(path)
-    im.thumbnail((TEMPLATE_INLINE_MAX, TEMPLATE_INLINE_MAX), Image.LANCZOS)
+    im.thumbnail((size, size), Image.LANCZOS)
     buf = io.BytesIO()
-    im.convert("RGB").save(buf, "WEBP", quality=INLINE_QUALITY, method=6)
+    im.convert("RGB").save(buf, "WEBP", quality=quality, method=6)
     return base64.b64encode(buf.getvalue()).decode("ascii")
 
 
@@ -1017,6 +1210,7 @@ def main() -> None:
     # The overlay. Same items, plus what the app cannot already have.
     overlay = []
     sharper = {}  # scene id -> its SCENE_INLINE_MAX_2 picture, for catalogue-2.json only
+    older = {}    # id -> its tiered picture (old_tier), for catalogue.json only
     for entry in items:
         src = (sources[entry["id"]] if entry["kind"] == "pack"
                else SCENES_DIR / pathlib.Path(entry["file"]).name)
@@ -1031,6 +1225,10 @@ def main() -> None:
         if entry["kind"] == "scene":
             sharper[entry["id"]] = thumb_fits(
                 entry["id"], inline_thumb(src, inner, alpha=False, size=SCENE_INLINE_MAX_2))
+        tier = old_tier(item)
+        if tier:
+            older[entry["id"]] = thumb_fits(entry["id"], inline_thumb(
+                src, inner, alpha=entry["kind"] == "pack", size=tier[0], quality=tier[1]))
 
     # Templates, overlay only. They carry their own picture inline like everything else here,
     # because fetching forty thumbnails one at a time would be forty sockets and would tell the
@@ -1049,6 +1247,9 @@ def main() -> None:
         entry["thumb"] = thumb_fits(p.stem, inline_picture(p))
         entry.update(template_motion(p.stem))
         overlay.append(entry)
+        tier = old_tier(entry)
+        if tier:
+            older[p.stem] = thumb_fits(p.stem, inline_picture(p, size=tier[0], quality=tier[1]))
         templates += 1
     if templates:
         print(f"  {templates} dayleaf templates")
@@ -1058,9 +1259,12 @@ def main() -> None:
 
     site_out = SITE / "catalogue.json"
     site_out_2 = SITE / "catalogue-2.json"
-    first, left_out = first_list(overlay, dump)
+    # Copies, never the overlay's own dicts: catalogue-2.json is built from `overlay` below and
+    # must come out byte for byte as it would with no old-list tiers at all.
+    old_overlay = [dict(i, thumb=older[i["id"]]) if i["id"] in older else i for i in overlay]
+    first, left_out = first_list(old_overlay, dump)
     # Checked before any file is written, so a list that is too big leaves all three as they were.
-    site_text = within_limits(site_out.name, dump(first))
+    site_text = read_as_2_5_21(within_limits(site_out.name, dump(first)), [i["id"] for i in first])
     overlay_2 = [dict(i, thumb=sharper[i["id"]]) if i["id"] in sharper else i for i in overlay]
     site_text_2 = within_limits(site_out_2.name, dump(overlay_2), MAX_ITEMS_2, MAX_BYTES_2)
 

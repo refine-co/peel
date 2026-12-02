@@ -40,6 +40,21 @@ STAGED_IDS = {
     "snowy-lighthouse", "cocoa-cafe", "toy-shop-after-hours", "north-pole-post-office", "christmas-morning",
     "beach-christmas", "sledding-hill", "reindeer-stable", "tree-farm-at-dusk",
 }
+# The general scenes, wave 1 (2 Dec 2026), built and checked in their own staging folder
+# (general scenes thread #40, #42; Yow's yes #44).
+STAGED_G20 = pathlib.Path.home() / "Documents/refineco/projects/sticker-app/scenes-staging/g20"
+STAGED_G20_IDS = {
+    "dragons-library",
+    "cloud-whale-ferry",
+    "wizards-kitchen",
+    "capybara-hot-spring",
+    "moon-bakery",
+    "underwater-tea-party",
+    "mushroom-village",
+    "floating-island-harbour",
+    "treehouse-town",
+    "snail-caravan-market",
+}
 
 # Flipped True on 14 Oct 2026, the day Peel 2.0.0 (versionCode 15) went live on Play with Chill
 # and the URL importer. Before that the shipped Peel had no .chill type, so a download ended in
@@ -153,6 +168,47 @@ SCENES = [
      "sub": "21 pieces · the post office at the North Pole, sorting every letter",
      "blurb": "The clock, the lamps and the owl first, then the polar bear stamping parcels, then the seal and the stove, and the sacks of post last. In Peel the lamps and the stove glow, sleigh bells pass and a piano plays.",
      "paid": True},
+    # The general scenes, wave 1: ten paid year-round scenes (2 Dec, Yow, general scenes #44).
+    {"slug": "dragons-library", "c1": "#1f2347", "c2": "#e7a64a",
+     "sub": "23 pieces · a round library at night, where a dragon fetches books from the high shelves",
+     "blurb": "The dragon, the owl and the teapot first, then the candles and the mouse with her book, then the fox and the sleepy cat, and the coloured lanterns last. In Peel the lanterns sway and glow, the fire crackles and a music box plays Chopin.",
+     "paid": True},
+    {"slug": "cloud-whale-ferry", "c1": "#e9b7b0", "c2": "#7aa6c8",
+     "sub": "18 pieces · a cottage riding on a whale through the clouds",
+     "blurb": "The rabbits on the balcony, the fox in his cap and the travellers first, then the bear's picnic and the otter fishing, and the birds and the balloon last. In Peel the lighthouse blinks, the fish swings on its line, the wind blows and a piano plays Satie.",
+     "paid": True},
+    {"slug": "wizards-kitchen", "c1": "#3a2f2a", "c2": "#e59a3b",
+     "sub": "21 pieces · a stone kitchen at night, where an owl in a wizard's hat stirs the soup",
+     "blurb": "The owl at the cauldron, the cat and the raccoon at the sink first, then the pots and the frog on his stool, and the teapot and the drying herbs last. In Peel the cauldron fire flickers, a kettle bubbles and strings play Tchaikovsky's At the Fireside.",
+     "paid": True},
+    {"slug": "capybara-hot-spring", "c1": "#9fb6c4", "c2": "#e48a3a",
+     "sub": "19 pieces · a hot spring in the snow, where two capybaras soak",
+     "blurb": "The capybaras, the monkey and the fox with his book first, then the rabbit with her tea and the duck, and the paper lanterns last. In Peel the lanterns sway and glow, the stream runs and a koto plays.",
+     "paid": True},
+    {"slug": "moon-bakery", "c1": "#1d2a52", "c2": "#f1d27a",
+     "sub": "22 pieces · a bakery on the crescent moon, baking above the clouds",
+     "blurb": "The rabbit at the oven, the bear and the fox on the ladder first, then the cat rolling dough and the sheep with its cookies, and the stars last. In Peel the stars twinkle on their strings, the oven crackles and a music box plays Clair de Lune.",
+     "paid": True},
+    {"slug": "underwater-tea-party", "c1": "#2b6f7a", "c2": "#f2c98a",
+     "sub": "22 pieces · a tea party on the sea floor, poured by an octopus",
+     "blurb": "The turtle with the cake, the starfish and the treasure first, then the octopus pouring tea, and the jellyfish and the whale last. In Peel the jellyfish bob and glow, the anglerfish's light blinks and Saint-Saëns' Aquarium plays under the water.",
+     "paid": True},
+    {"slug": "mushroom-village", "c1": "#3b2a5a", "c2": "#e0c24a",
+     "sub": "18 pieces · a mushroom village out under the fireflies, with a frog selling berries",
+     "blurb": "The frog's stall, the dancing rabbits and the hedgehog first, then the baker mouse and the beetle's cart, and the bee and the path lanterns last. In Peel fireflies drift, crickets sing and a music box plays Debussy.",
+     "paid": True},
+    {"slug": "floating-island-harbour", "c1": "#e9a7a0", "c2": "#f2c46b",
+     "sub": "16 pieces · a harbour in the clouds at sunset, loading up for the sky islands",
+     "blurb": "The fox and the bear with their crate first, then the rabbit at the wheel and the lanterns, then the airship and the cat in the rigging, and the pelican, the birds and the kite last. In Peel the airship floats, waves wash under the dock and strings play a barcarolle.",
+     "paid": True},
+    {"slug": "treehouse-town", "c1": "#4a3424", "c2": "#f0a848",
+     "sub": "20 pieces · a town of treehouses at autumn dusk, as everyone comes home",
+     "blurb": "The bear in his hammock, the bunnies on the swing and the fox first, then the squirrel and the washing line, and the mouse with her lantern last. In Peel the lanterns sway and glow, the village hums in the evening and a piano plays Autumn Song.",
+     "paid": True},
+    {"slug": "snail-caravan-market", "c1": "#2d3b25", "c2": "#e9b04c",
+     "sub": "18 pieces · a forest market carried on the backs of two giant snails",
+     "blurb": "The two snails, the hat stall and the tea table first, then the fox with his bread and the frog, then the cricket with his violin, and the lanterns and the bell last. In Peel fireflies drift, crickets sing and a music box plays old guitar pieces by Coste.",
+     "paid": True},
     {
         "slug": "first-lamp",
         "c1": "#5d7a4a", "c2": "#e8a33d",
@@ -217,7 +273,12 @@ SCENES = [
 SCENE_ORDER = ["christmas-eve", "christmas-morning", "snowy-lighthouse", "cocoa-cafe", "beach-christmas",
                "toy-shop-after-hours", "sledding-hill", "reindeer-stable", "tree-farm-at-dusk",
                "north-pole-post-office", "christmas-market", "aurora-cabin", "santas-workshop", "last-tram-home",
-               "gingerbread-kitchen", "rooftop-sleigh", "village-night", "lantern-alley", "firefly-jar", "knock-twice",
+               "gingerbread-kitchen", "rooftop-sleigh",
+               # From 2 Dec 2026 the general scenes, wave 1, follow the Christmas scenes in Design's
+               # year-round order (general scenes plan §6).
+               "dragons-library", "cloud-whale-ferry", "wizards-kitchen", "capybara-hot-spring", "moon-bakery",
+               "underwater-tea-party", "mushroom-village", "floating-island-harbour", "treehouse-town", "snail-caravan-market",
+               "village-night", "lantern-alley", "firefly-jar", "knock-twice",
                "first-lamp", "deepavali-doorstep"]
 SCENES.sort(key=lambda s: SCENE_ORDER.index(s["slug"]) if s["slug"] in SCENE_ORDER else len(SCENE_ORDER))
 
@@ -231,7 +292,8 @@ def is_puzzle(manifest):
 
 def read_scene(slug):
     """Copy the .chill into the site, unpack what the page needs, return its manifest."""
-    src = (STAGED / slug if slug in STAGED_IDS else SOURCE / slug) / f"{slug}.chill"
+    folder = (STAGED if slug in STAGED_IDS else STAGED_G20 if slug in STAGED_G20_IDS else SOURCE) / slug
+    src = folder / f"{slug}.chill"
     dest = SCENES_DIR / f"{slug}.chill"
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_bytes(src.read_bytes())

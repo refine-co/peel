@@ -47,6 +47,17 @@ def esc(s: str) -> str:
     return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
 
 
+def rail_thumb(slug: str) -> str:
+    """A scene card's picture at INLINE_MAX (192 px), the size the rail has always drawn.
+    catalogue-2.json carries 420 px scene pictures for the app's half-phone cards (#366); a rail
+    card is 96 px wide, and 32 of those inline would triple scenes.html."""
+    import zipfile
+    import build_catalogue as bc
+    chill = SITE / "scenes" / f"{slug}.chill"
+    inner = json.loads(zipfile.ZipFile(chill).read("scene.json")).get("thumbnail", "thumb.jpg")
+    return bc.thumb_fits(slug, bc.inline_thumb(chill, inner, alpha=False))
+
+
 def cards():
     """Every pack then every scene, in the order the sections appear on the page."""
     cat = {item["id"]: item for item in json.loads(CATALOGUE.read_text())["items"]}
@@ -91,7 +102,7 @@ def cards():
             "scene": True,
             "paid": bool(scene.get("paid")),
             "c1": scene["c1"], "c2": scene["c2"],
-            "thumb": item["thumb"],
+            "thumb": rail_thumb(scene["slug"]),
         })
 
     return out
