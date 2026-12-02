@@ -159,7 +159,8 @@ class NoNewFreePacks(unittest.TestCase):
         self.assertEqual(bc.free_but_new([{"id": "not-yet-priced", "kind": "pack"}]), ["not-yet-priced"])
 
     def test_a_new_scene_left_out_of_paid_ids_is_refused(self):
-        self.assertEqual(bc.free_but_new([{"id": "snowy-lighthouse", "kind": "scene"}]), ["snowy-lighthouse"])
+        # Was snowy-lighthouse until 2 Dec 2026, when that scene was published paid.
+        self.assertEqual(bc.free_but_new([{"id": "not-yet-priced-scene", "kind": "scene"}]), ["not-yet-priced-scene"])
 
     def test_a_paid_pack_passes(self):
         self.assertEqual(bc.free_but_new([{"id": "caught", "kind": "pack"}]), [])
@@ -181,6 +182,29 @@ class NoNewFreePacks(unittest.TestCase):
             self.assertRegex(bc.VAULT[pack_id], r"^[a-z0-9]{10}$")
         tokens = list(bc.VAULT.values())
         self.assertEqual(len(tokens), len(set(tokens)))
+
+    XMAS9 = ["christmas-morning", "snowy-lighthouse", "cocoa-cafe", "beach-christmas", "toy-shop-after-hours",
+             "sledding-hill", "reindeer-stable", "tree-farm-at-dusk", "north-pole-post-office"]
+
+    def test_the_nine_christmas_scenes_are_sold(self):
+        """2 Dec 2026, Yow #358: the nine scenes ship paid, needs 50, filed under festivals."""
+        for scene_id in self.XMAS9:
+            self.assertIn(scene_id, bc.PAID_IDS)
+            self.assertEqual(bc.NEEDS_BY_ID[scene_id], 50)
+            self.assertEqual(bc.CATEGORY_BY_ID[scene_id], "festivals")
+            self.assertIn(scene_id, bc.RUNS["christmas"])
+        self.assertEqual(bc.free_but_new([{"id": i, "kind": "scene"} for i in self.XMAS9]), [])
+
+    def test_the_built_lists_carry_the_nine_as_paid(self):
+        listed = json.loads((bc.SITE / "catalogue-2.json").read_text())["items"]
+        by_id = {e["id"]: e for e in listed}
+        for scene_id in self.XMAS9:
+            e = by_id[scene_id]
+            self.assertEqual((e["kind"], e.get("paid"), e["needs"], e.get("category")),
+                             ("scene", True, 50, "festivals"), scene_id)
+        for e in json.loads((bc.SITE / "catalogue.json").read_text())["items"]:
+            if e["id"] in self.XMAS9:
+                self.assertTrue(e.get("paid"), e["id"])
 
     def test_the_grandfathered_list_is_not_also_sold(self):
         self.assertEqual(bc.FREE_BEFORE_30_NOV_2026 & bc.PAID_IDS, frozenset())

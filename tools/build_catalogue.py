@@ -129,6 +129,16 @@ NEEDS_BY_ID: dict[str, int] = {
     "last-tram-home": 50,
     "gingerbread-kitchen": 50,
     "rooftop-sleigh": 50,
+    # The nine paid Christmas scenes of 2 December 2026, for the same reason.
+    "christmas-morning": 50,
+    "snowy-lighthouse": 50,
+    "cocoa-cafe": 50,
+    "beach-christmas": 50,
+    "toy-shop-after-hours": 50,
+    "sledding-hill": 50,
+    "reindeer-stable": 50,
+    "tree-farm-at-dusk": 50,
+    "north-pole-post-office": 50,
 }
 
 # Packs that are sold. Peel 2.4.1 (versionCode 25) reads `paid` from the fetched list, so a paid
@@ -184,6 +194,8 @@ PAID_IDS: set[str] = {
     "knock-twice", "deepavali-doorstep",
     # Christmas 2026, six paid scenes (9 Nov). Named here and nowhere else: that is what sells a scene.
     "christmas-market", "aurora-cabin", "santas-workshop", "last-tram-home", "gingerbread-kitchen", "rooftop-sleigh",
+    # Christmas 2026, nine more paid scenes (Yow: "Yes, upload all 9", 2 Dec 2026, festival thread #358).
+    "christmas-morning", "snowy-lighthouse", "cocoa-cafe", "beach-christmas", "toy-shop-after-hours", "sledding-hill", "reindeer-stable", "tree-farm-at-dusk", "north-pole-post-office",
 }
 
 # The packs and scenes that were free on 30 November 2026, and the only ones that may stay so.
@@ -261,6 +273,15 @@ CATEGORY_BY_ID: dict[str, str] = {
     "last-tram-home": "festivals",
     "gingerbread-kitchen": "festivals",
     "rooftop-sleigh": "festivals",
+    "christmas-morning": "festivals",
+    "snowy-lighthouse": "festivals",
+    "cocoa-cafe": "festivals",
+    "beach-christmas": "festivals",
+    "toy-shop-after-hours": "festivals",
+    "sledding-hill": "festivals",
+    "reindeer-stable": "festivals",
+    "tree-farm-at-dusk": "festivals",
+    "north-pole-post-office": "festivals",
     # Christmas 2026: one free greeting pack and four paid animated packs, 9 November 2026.
     "merry-bright": "festivals",
     # Half of This, 20 November 2026: Christmas by way of a cracker and a bedtime.
@@ -325,7 +346,12 @@ CATEGORY_BY_ID: dict[str, str] = {
 # the free greeting goes first so the shelf opens with something to take, then the paid packs.
 RUNS: dict[str, list[str]] = {
     "christmas": [
-        "christmas-eve", "christmas-market", "aurora-cabin", "santas-workshop",
+        # The nine scenes of 2 December 2026 follow Christmas Eve, new before live (Design's
+        # _runs_christmas_order, design-xmas9-table.json).
+        "christmas-eve", "christmas-morning", "snowy-lighthouse", "cocoa-cafe", "beach-christmas",
+        "toy-shop-after-hours", "sledding-hill", "reindeer-stable", "tree-farm-at-dusk",
+        "north-pole-post-office",
+        "christmas-market", "aurora-cabin", "santas-workshop",
         "last-tram-home", "gingerbread-kitchen", "rooftop-sleigh",
         # Merry & Bright stays the first pack: it carries the shelf heading. Then the 20 packs of
         # 30 November 2026 (Design #176): greetings, then everyday December moods and characters,

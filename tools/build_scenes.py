@@ -33,6 +33,13 @@ SCENES_DIR = SITE / "scenes"
 # Where the .chill files are authored. Copied in rather than read in place, so the site repo
 # holds everything it serves.
 SOURCE = pathlib.Path.home() / "Documents/refineco/projects/sticker-app/scenes"
+# The nine Christmas scenes of 2 Dec 2026 were built into a staging folder, outside scenes/<id>/,
+# and checked there (festival thread #339-#357). They are copied from it.
+STAGED = pathlib.Path.home() / "Documents/refineco/projects/sticker-app/scenes-staging/xmas9"
+STAGED_IDS = {
+    "snowy-lighthouse", "cocoa-cafe", "toy-shop-after-hours", "north-pole-post-office", "christmas-morning",
+    "beach-christmas", "sledding-hill", "reindeer-stable", "tree-farm-at-dusk",
+}
 
 # Flipped True on 14 Oct 2026, the day Peel 2.0.0 (versionCode 15) went live on Play with Chill
 # and the URL importer. Before that the shipped Peel had no .chill type, so a download ended in
@@ -109,6 +116,43 @@ SCENES = [
         "blurb": "The sleigh, the elf and the owl first, then Santa in the chimney and the reindeer, then the cat and the snowman, and the boy at the window and the presents last. In Peel the wind blows and sleigh bells ring.",
         "paid": True,
     },
+    # Christmas 2026, nine more paid scenes (2 Dec, Yow #358).
+    {"slug": "christmas-morning", "c1": "#51261b", "c2": "#c77d44",
+     "sub": "17 pieces · a living room on Christmas morning, the presents half open",
+     "blurb": "The tree, the stockings and the lamp first, then the bears and their gifts, then the puppy, the kitten and grandpa rabbit, and the tea and the yarn last. In Peel the tree and the lamp glow, the fire crackles and strings play We Wish You a Merry Christmas.",
+     "paid": True},
+    {"slug": "snowy-lighthouse", "c1": "#554252", "c2": "#eab3b1",
+     "sub": "23 pieces · a lighthouse on a snowy shore at dusk, with a fox ringing its bell",
+     "blurb": "The cat, the wreath, the puffins and the fox first, then the bell and the gift they hold, then the badger, and the snowman and the kettle last. In Peel the lantern glows, the waves roll in and a music box plays.",
+     "paid": True},
+    {"slug": "cocoa-cafe", "c1": "#43251d", "c2": "#c28349",
+     "sub": "20 pieces · a café on a snowy night, where the bear is pouring cocoa",
+     "blurb": "The bear behind the counter and the lanterns first, then the owl, the gramophone and the rabbit waiter, then the fox, the mice and the cat, and the cakes last. In Peel the lanterns and the tree glow while a piano plays over the fire.",
+     "paid": True},
+    {"slug": "beach-christmas", "c1": "#8e5b40", "c2": "#fdcd7a",
+     "sub": "15 pieces · Christmas on the beach at sunset",
+     "blurb": "The crab, the surfing dog and the monkey's umbrella first, then the buckets, the cat and the sandcastle, and the picnic and the sand snowman last. In Peel the lantern glows, gulls call over the waves and a ukulele plays.",
+     "paid": True},
+    {"slug": "toy-shop-after-hours", "c1": "#3d252b", "c2": "#aa6c42",
+     "sub": "23 pieces · a toy shop after closing time, when the toys wake up",
+     "blurb": "The kite, the lamps and the shelf bears first, then the jack-in-the-box and the nutcracker, then the train, and the bunny, the ballerina and the robot last. In Peel the lamps glow, a wind-up toy whirs and a music box plays.",
+     "paid": True},
+    {"slug": "sledding-hill", "c1": "#756b75", "c2": "#f9d3a6",
+     "sub": "17 pieces · a snowy hill at sunset, with everyone on a sled",
+     "blurb": "The sleds first, then the snowball and the reindeer, then the hedgehog and the mole, and the snowman and the campfire last. In Peel the lamppost and the campfire glow, footsteps crunch in the snow and a ukulele plays.",
+     "paid": True},
+    {"slug": "reindeer-stable", "c1": "#42271e", "c2": "#cd924f",
+     "sub": "15 pieces · a barn on Christmas Eve, getting the sleigh ready",
+     "blurb": "The lanterns, the fox and the eating reindeer first, then the hay, the cat and the rabbit, and the squirrels painting the sleigh last. In Peel the lanterns glow, the wind blows at the door and a piano plays.",
+     "paid": True},
+    {"slug": "tree-farm-at-dusk", "c1": "#444e55", "c2": "#f2dabe",
+     "sub": "16 pieces · a tree farm at dusk, where a bear family carries their tree home",
+     "blurb": "The cabin and the bench first, then the cocoa stand and the mice, then the bear family, and the fox, the badger and the rabbit last. In Peel the lamppost and the cabin windows glow, and strings play We Wish You a Merry Christmas over footsteps in the snow.",
+     "paid": True},
+    {"slug": "north-pole-post-office", "c1": "#451a16", "c2": "#b96b3b",
+     "sub": "21 pieces · the post office at the North Pole, sorting every letter",
+     "blurb": "The clock, the lamps and the owl first, then the polar bear stamping parcels, then the seal and the stove, and the sacks of post last. In Peel the lamps and the stove glow, sleigh bells pass and a piano plays.",
+     "paid": True},
     {
         "slug": "first-lamp",
         "c1": "#5d7a4a", "c2": "#e8a33d",
@@ -169,7 +213,10 @@ SCENES = [
 
 # From 9 November 2026 the page opens on Christmas Eve (free), then the year-round scenes; the
 # Halloween and Deepavali scenes, both behind us, go last.
-SCENE_ORDER = ["christmas-eve", "christmas-market", "aurora-cabin", "santas-workshop", "last-tram-home",
+# From 2 Dec 2026 the nine new Christmas scenes follow Christmas Eve, in Design's Christmas order.
+SCENE_ORDER = ["christmas-eve", "christmas-morning", "snowy-lighthouse", "cocoa-cafe", "beach-christmas",
+               "toy-shop-after-hours", "sledding-hill", "reindeer-stable", "tree-farm-at-dusk",
+               "north-pole-post-office", "christmas-market", "aurora-cabin", "santas-workshop", "last-tram-home",
                "gingerbread-kitchen", "rooftop-sleigh", "village-night", "lantern-alley", "firefly-jar", "knock-twice",
                "first-lamp", "deepavali-doorstep"]
 SCENES.sort(key=lambda s: SCENE_ORDER.index(s["slug"]) if s["slug"] in SCENE_ORDER else len(SCENE_ORDER))
@@ -184,7 +231,7 @@ def is_puzzle(manifest):
 
 def read_scene(slug):
     """Copy the .chill into the site, unpack what the page needs, return its manifest."""
-    src = SOURCE / slug / f"{slug}.chill"
+    src = (STAGED / slug if slug in STAGED_IDS else SOURCE / slug) / f"{slug}.chill"
     dest = SCENES_DIR / f"{slug}.chill"
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_bytes(src.read_bytes())
