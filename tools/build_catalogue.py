@@ -151,6 +151,17 @@ NEEDS_BY_ID: dict[str, int] = {
     "floating-island-harbour": 50,
     "treehouse-town": 50,
     "snail-caravan-market": 50,
+    # Wave 2 (2 December 2026), for the same reason.
+    "rainy-night-noodle-stall": 50,
+    "bunny-burrow-dinner": 50,
+    "night-train-through-the-stars": 50,
+    "hedgehog-apple-harvest": 50,
+    "frog-pond-orchestra": 50,
+    "bee-honey-mill": 50,
+    "starlight-observatory": 50,
+    "cat-pirate-cove": 50,
+    "giant-flower-greenhouse": 50,
+    "paper-boat-canal-town": 50,
 }
 
 # Packs that are sold. Peel 2.4.1 (versionCode 25) reads `paid` from the fetched list, so a paid
@@ -210,6 +221,8 @@ PAID_IDS: set[str] = {
     "christmas-morning", "snowy-lighthouse", "cocoa-cafe", "beach-christmas", "toy-shop-after-hours", "sledding-hill", "reindeer-stable", "tree-farm-at-dusk", "north-pole-post-office",
     # The general scenes, wave 1, ten paid year-round scenes (Yow: "Yes, deploy wave 1", general scenes #44).
     "dragons-library", "cloud-whale-ferry", "wizards-kitchen", "capybara-hot-spring", "moon-bakery", "underwater-tea-party", "mushroom-village", "floating-island-harbour", "treehouse-town", "snail-caravan-market",
+    # The general scenes, wave 2, ten more paid year-round scenes (Yow: "Yes, deploy wave 2", general scenes #56).
+    "rainy-night-noodle-stall", "bunny-burrow-dinner", "night-train-through-the-stars", "hedgehog-apple-harvest", "frog-pond-orchestra", "bee-honey-mill", "starlight-observatory", "cat-pirate-cove", "giant-flower-greenhouse", "paper-boat-canal-town",
 }
 
 # The packs and scenes that were free on 30 November 2026, and the only ones that may stay so.
@@ -279,6 +292,17 @@ CATEGORY_BY_ID: dict[str, str] = {
     "floating-island-harbour": "cosy",
     "treehouse-town": "cosy",
     "snail-caravan-market": "cosy",
+    # Wave 2 (2 December 2026).
+    "rainy-night-noodle-stall": "cosy",
+    "bunny-burrow-dinner": "cosy",
+    "night-train-through-the-stars": "cosy",
+    "hedgehog-apple-harvest": "cosy",
+    "frog-pond-orchestra": "cosy",
+    "bee-honey-mill": "cosy",
+    "starlight-observatory": "cosy",
+    "cat-pirate-cove": "cosy",
+    "giant-flower-greenhouse": "cosy",
+    "paper-boat-canal-town": "cosy",
     "village-night": "cosy",
     "knock-twice": "halloween",
     # The Deepavali shelf. Not published until 2.5.0 is live: these ids exist here so the day
@@ -397,6 +421,9 @@ RUNS: dict[str, list[str]] = {
         # The general scenes, wave 1, in Design's year-round order (design-g20-table.json).
         "dragons-library", "cloud-whale-ferry", "wizards-kitchen", "capybara-hot-spring", "moon-bakery",
         "underwater-tea-party", "mushroom-village", "floating-island-harbour", "treehouse-town", "snail-caravan-market",
+        # Wave 2 follows wave 1, in Design's order.
+        "rainy-night-noodle-stall", "bunny-burrow-dinner", "night-train-through-the-stars", "hedgehog-apple-harvest", "frog-pond-orchestra",
+        "bee-honey-mill", "starlight-observatory", "cat-pirate-cove", "giant-flower-greenhouse", "paper-boat-canal-town",
         "lantern-alley", "village-night",
     ],
     "halloween": [
@@ -633,7 +660,8 @@ def within_limits(name: str, text: str, max_items: int = MAX_ITEMS, max_bytes: i
 # Dayleaf pages, least wanted through December and January first. After wave 2 of the general
 # scenes the first four go (autumn, spring, cake-slice, bus); each paid New Year pack after that
 # takes the next one. Every id here stays in catalogue-2.json.
-OLD_LIST_LEAVE_OUT: list[str] = []
+# Wave 2 (Yow #56): the first four.
+OLD_LIST_LEAVE_OUT: list[str] = ["autumn", "spring", "cake-slice", "bus"]
 
 
 def first_list(items: list[dict], dump, leave_out=None) -> tuple[list[dict], list[dict]]:
@@ -659,6 +687,14 @@ def first_list(items: list[dict], dump, leave_out=None) -> tuple[list[dict], lis
     if paid:
         raise SystemExit(f"OLD_LIST_LEAVE_OUT names the paid pack {', '.join(paid)}: Peel 2.5.21 "
                          "would import it free from the website. Leave out a Dayleaf page instead.")
+    # The other way off the old list: `needs` above what 2.5.21 reads (verifier, general scenes
+    # #42). A paid pack would leave it just the same, and 2.5.21 would import it free.
+    too_new = [i["id"] for i in items
+               if i["kind"] == "pack" and i.get("paid") and i["needs"] > LAST_FIRST_LIST_BUILD]
+    if too_new:
+        raise SystemExit(f"{', '.join(too_new)}: a paid pack with needs above {LAST_FIRST_LIST_BUILD} "
+                         "leaves catalogue.json, and Peel 2.5.21 would import it free from the website. "
+                         "Give it needs 50 (2.5.0 reads `paid` from the list).")
     named = set(leave_out)
     kept = [i for i in items if i["needs"] <= LAST_FIRST_LIST_BUILD and i["id"] not in named]
     dropped = [i for i in items if i["needs"] > LAST_FIRST_LIST_BUILD or i["id"] in named]

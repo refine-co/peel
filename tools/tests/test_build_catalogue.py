@@ -52,7 +52,7 @@ class CatalogueGuard(unittest.TestCase):
 
 
 def overlay(n: int, pad: int = 0, needs: int = 50) -> list[dict]:
-    return [{"id": f"item-{i}", "needs": needs, "thumb": "x" * pad} for i in range(n)]
+    return [{"id": f"item-{i}", "kind": "template", "needs": needs, "thumb": "x" * pad} for i in range(n)]
 
 
 def dump(items: list[dict]) -> str:
@@ -67,7 +67,7 @@ class TwoLists(unittest.TestCase):
         self.assertEqual(bc.LAST_FIRST_LIST_BUILD, 71)
 
     def test_a_list_that_fits_is_kept_whole(self):
-        kept, out = bc.first_list(overlay(80), dump)
+        kept, out = bc.first_list(overlay(80), dump, leave_out=[])
         self.assertEqual(len(kept), 80)
         self.assertEqual(out, [])
 
@@ -77,8 +77,7 @@ class TwoLists(unittest.TestCase):
             bc.first_list(overlay(121), dump, leave_out=[])
         self.assertIn("121 items", str(e.exception))
         self.assertIn("Name 1 more in OLD_LIST_LEAVE_OUT", str(e.exception))
-        pages = [dict(i, kind="template") for i in overlay(121)]
-        kept, out = bc.first_list(pages, dump, leave_out=["item-7"])
+        kept, out = bc.first_list(overlay(121), dump, leave_out=["item-7"])
         self.assertEqual(len(kept), 120)
         self.assertEqual([i["id"] for i in out], ["item-7"])
 
@@ -91,7 +90,7 @@ class TwoLists(unittest.TestCase):
     def test_items_only_a_newer_build_can_open_are_left_out_first(self):
         items = overlay(3)
         items[1]["needs"] = 72
-        kept, out = bc.first_list(items, dump)
+        kept, out = bc.first_list(items, dump, leave_out=[])
         self.assertEqual([i["id"] for i in kept], ["item-0", "item-2"])
         self.assertEqual([i["id"] for i in out], ["item-1"])
 
@@ -210,28 +209,33 @@ class NoNewFreePacks(unittest.TestCase):
     G20_WAVE_1 = ["dragons-library", "cloud-whale-ferry", "wizards-kitchen", "capybara-hot-spring",
                   "moon-bakery", "underwater-tea-party", "mushroom-village", "floating-island-harbour",
                   "treehouse-town", "snail-caravan-market"]
+    G20_WAVE_2 = ["rainy-night-noodle-stall", "bunny-burrow-dinner", "night-train-through-the-stars",
+                  "hedgehog-apple-harvest", "frog-pond-orchestra", "bee-honey-mill", "starlight-observatory",
+                  "cat-pirate-cove", "giant-flower-greenhouse", "paper-boat-canal-town"]
 
-    def test_wave_1_of_the_general_scenes_is_sold(self):
+    def test_the_general_scenes_are_sold(self):
         """2 Dec 2026, Yow general scenes #44: ten paid scenes, needs 50, cosy, in Design's order."""
-        for scene_id in self.G20_WAVE_1:
+        for scene_id in self.G20_WAVE_1 + self.G20_WAVE_2:
             self.assertIn(scene_id, bc.PAID_IDS)
             self.assertEqual(bc.NEEDS_BY_ID[scene_id], 50)
             self.assertEqual(bc.CATEGORY_BY_ID[scene_id], "cosy")
         run = bc.RUNS["year-round"]
-        self.assertEqual([i for i in run if i in self.G20_WAVE_1], self.G20_WAVE_1)
-        self.assertEqual(bc.free_but_new([{"id": i, "kind": "scene"} for i in self.G20_WAVE_1]), [])
+        both = self.G20_WAVE_1 + self.G20_WAVE_2
+        self.assertEqual([i for i in run if i in both], both)
+        self.assertEqual(bc.free_but_new([{"id": i, "kind": "scene"} for i in both]), [])
 
-    def test_the_built_lists_carry_wave_1_as_paid_on_both_lists(self):
+    def test_the_built_lists_carry_the_general_scenes_as_paid(self):
         second = {e["id"]: e for e in json.loads((bc.SITE / "catalogue-2.json").read_text())["items"]}
         first = {e["id"]: e for e in json.loads((bc.SITE / "catalogue.json").read_text())["items"]}
-        for scene_id in self.G20_WAVE_1:
+        for scene_id in self.G20_WAVE_1 + self.G20_WAVE_2:
             for listed in (second, first):
                 e = listed[scene_id]
                 self.assertEqual((e["kind"], e.get("paid"), e["needs"], e.get("category")),
                                  ("scene", True, 50, "cosy"), scene_id)
-        # Old phones see everything after wave 1 (general scenes plan §6a).
-        self.assertEqual(len(first), 114)
-        self.assertEqual(set(first), set(second))
+        # After wave 2 old phones see everything but Design's first four pages (§6a, Yow #56).
+        self.assertEqual(len(first), 120)
+        self.assertEqual(len(second), 124)
+        self.assertEqual(set(second) - set(first), {"autumn", "spring", "cake-slice", "bus"})
         self.assertIn("wedding", first)
         self.assertIn("winged-envelope", first)
 
@@ -293,8 +297,9 @@ class OldListLeaveOut(unittest.TestCase):
     ITEMS = kinded(("xmas-pack", "pack", True), ("free-pack", "pack", False),
                    ("g-scene", "scene", True), ("autumn", "template", False))
 
-    def test_wave_1_leaves_nothing_out(self):
-        self.assertEqual(bc.OLD_LIST_LEAVE_OUT, [])
+    def test_wave_2_leaves_out_designs_first_four(self):
+        # Design #24's order, Yow #56: four Dayleaf pages, the old list's only leave-outs.
+        self.assertEqual(bc.OLD_LIST_LEAVE_OUT, ["autumn", "spring", "cake-slice", "bus"])
 
     def test_a_named_page_leaves_the_old_list_only(self):
         kept, out = bc.first_list(self.ITEMS, dump, leave_out=["autumn"])
@@ -310,6 +315,24 @@ class OldListLeaveOut(unittest.TestCase):
         # A scene 2.5.21 does not know stays locked; a free pack is free anyway.
         kept, _ = bc.first_list(self.ITEMS, dump, leave_out=["g-scene", "free-pack"])
         self.assertEqual([i["id"] for i in kept], ["xmas-pack", "autumn"])
+
+    def test_a_paid_pack_never_leaves_by_needs_either(self):
+        # Verifier #42: needs above 71 was a second way off the old list, past the guard above.
+        items = kinded(("free-pack", "pack", False), ("ny-pack", "pack", True), ("g-scene", "scene", True))
+        items[1]["needs"] = 72
+        with self.assertRaises(SystemExit) as e:
+            bc.first_list(items, dump, leave_out=[])
+        self.assertIn("ny-pack: a paid pack with needs above 71", str(e.exception))
+        # A free pack or a scene may still need a newer build: it is greyed, not given away.
+        items[1]["needs"] = 50
+        items[0]["needs"] = items[2]["needs"] = 72
+        kept, out = bc.first_list(items, dump, leave_out=[])
+        self.assertEqual([i["id"] for i in kept], ["ny-pack"])
+        self.assertEqual([i["id"] for i in out], ["free-pack", "g-scene"])
+
+    def test_no_live_paid_pack_needs_more_than_71(self):
+        for pack_id in bc.PAID_IDS:
+            self.assertLessEqual(bc.NEEDS_BY_ID.get(pack_id, 1), bc.LAST_FIRST_LIST_BUILD, pack_id)
 
     def test_an_unknown_or_repeated_name_is_refused(self):
         for bad, said in ((["autum"], "autum, which is not in the list"),
@@ -406,13 +429,14 @@ class SecondListUntouched(unittest.TestCase):
             shutil.copy2(bc.SITE / rel, site / rel)
         shutil.copytree(bc.SITE / "dayleaf" / "fx", site / "dayleaf" / "fx")
         names = ("SITE", "PACKS_DIR", "SCENES_DIR", "TEMPLATES_DIR", "TEMPLATE_FX_DIR", "ASSETS",
-                 "THUMBS", "PREVIEWS", "SITE_PREVIEWS", "OLD_LIST_TIERS")
+                 "THUMBS", "PREVIEWS", "SITE_PREVIEWS", "OLD_LIST_TIERS", "OLD_LIST_LEAVE_OUT")
         saved = {n: getattr(bc, n) for n in names}
         try:
             bc.SITE, bc.PACKS_DIR, bc.SCENES_DIR = site, site / "packs", site / "scenes"
             bc.TEMPLATES_DIR, bc.TEMPLATE_FX_DIR = site / "dayleaf", site / "dayleaf" / "fx"
             bc.ASSETS, bc.THUMBS, bc.PREVIEWS = assets, assets / "catalogue", assets / "previews"
             bc.SITE_PREVIEWS, bc.OLD_LIST_TIERS = site / "packs" / "img", tiers
+            bc.OLD_LIST_LEAVE_OUT = []      # the small copy holds none of the live list's names
             with contextlib.redirect_stdout(io.StringIO()):
                 bc.main()
         finally:
@@ -479,7 +503,7 @@ class SceneRail(unittest.TestCase):
         import base64, io, re
         from PIL import Image
         cards = self.rail_cards()
-        self.assertEqual(len(cards), 32)
+        self.assertEqual(len(cards), 42)
         for slug, card in cards.items():
             for b64 in re.findall(r"data:image/webp;base64,([A-Za-z0-9+/=]+)", card):
                 side = max(Image.open(io.BytesIO(base64.b64decode(b64))).size)
