@@ -210,5 +210,47 @@ class NoNewFreePacks(unittest.TestCase):
         self.assertEqual(bc.FREE_BEFORE_30_NOV_2026 & bc.PAID_IDS, frozenset())
 
 
+
+class ThumbSize(unittest.TestCase):
+    """Peel 2.5.22 drops an item whose thumb string is over Catalogue.MAX_THUMB_CHARS (64 KiB of
+    base64 characters, not picture bytes). The build refuses one at or over it instead."""
+
+    def test_a_thumb_under_the_limit_passes_unchanged(self):
+        thumb = "A" * (bc.MAX_THUMB_CHARS - 1)
+        self.assertIs(bc.thumb_fits("x", thumb), thumb)
+
+    def test_a_thumb_at_or_over_the_limit_is_refused(self):
+        for n in (bc.MAX_THUMB_CHARS, bc.MAX_THUMB_CHARS + 1):
+            with self.assertRaises(SystemExit) as caught:
+                bc.thumb_fits("big-scene", "A" * n)
+            self.assertIn("big-scene", str(caught.exception))
+            self.assertIn(str(n), str(caught.exception))
+
+    def test_the_limit_is_the_apps(self):
+        self.assertEqual(bc.MAX_THUMB_CHARS, 64 * 1024)
+
+    def test_scene_pictures_are_sharper_in_the_second_list_only(self):
+        import base64, io
+        from PIL import Image
+
+        def longest_side(thumb):
+            return max(Image.open(io.BytesIO(base64.b64decode(thumb))).size)
+
+        second = json.loads((bc.SITE / "catalogue-2.json").read_text())["items"]
+        first = json.loads((bc.SITE / "catalogue.json").read_text())["items"]
+        scenes = [e for e in second if e["kind"] == "scene"]
+        self.assertTrue(scenes)
+        for e in second:
+            self.assertLess(len(e["thumb"]), bc.MAX_THUMB_CHARS, e["id"])
+            if e["kind"] == "scene":
+                # Never enlarged: lantern-alley's own thumb is 269x360, so it stays 360.
+                self.assertGreater(longest_side(e["thumb"]), bc.INLINE_MAX, e["id"])
+                self.assertLessEqual(longest_side(e["thumb"]), bc.SCENE_INLINE_MAX_2, e["id"])
+            else:
+                self.assertLessEqual(longest_side(e["thumb"]), bc.INLINE_MAX, e["id"])
+        for e in first:
+            self.assertLessEqual(longest_side(e["thumb"]), bc.INLINE_MAX, e["id"])
+
+
 if __name__ == "__main__":
     unittest.main()

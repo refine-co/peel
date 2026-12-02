@@ -624,15 +624,35 @@ def human(n: int) -> str:
     return f"{kb/1024:.1f} MB" if kb >= 1024 else f"{kb:.0f} KB"
 
 
-def inline_thumb(path: pathlib.Path, inner: str, alpha: bool) -> str:
+def inline_thumb(path: pathlib.Path, inner: str, alpha: bool, size: int = INLINE_MAX) -> str:
     """The item's own picture, small enough to travel inside the list."""
     with zipfile.ZipFile(path) as z:
         im = Image.open(io.BytesIO(z.read(inner)))
-        im.thumbnail((INLINE_MAX, INLINE_MAX), Image.LANCZOS)
+        im.thumbnail((size, size), Image.LANCZOS)
         buf = io.BytesIO()
         im.convert("RGBA" if alpha else "RGB").save(
             buf, "WEBP", quality=INLINE_QUALITY, method=6)
     return base64.b64encode(buf.getvalue()).decode("ascii")
+
+
+# A More fun card is drawn half a phone wide and tall, and the bundled floor gives the older
+# scenes a 236x420 picture for it. A scene known only from the list came in at INLINE_MAX and
+# looked blurry beside them (Yow, festival #362), so catalogue-2.json, read by 2.5.22 and later,
+# carries scene pictures at this size. catalogue.json stays at INLINE_MAX: it has 512 KB to fit.
+SCENE_INLINE_MAX_2 = 420
+
+# Catalogue.MAX_THUMB_CHARS in 2.5.22: an item whose thumb string is longer than this is
+# dropped from the list whole. The app measures base64 characters, so this does too.
+MAX_THUMB_CHARS = 64 * 1024
+
+
+def thumb_fits(item_id: str, thumb: str) -> str:
+    """[thumb] unchanged, or refuse the build: the app would silently drop the item. Refused
+    at the limit itself as well as past it, so nothing ships with no room at all."""
+    if len(thumb) >= MAX_THUMB_CHARS:
+        raise SystemExit(f"{item_id}: thumb is {len(thumb)} base64 characters; Peel drops any "
+                         f"item over {MAX_THUMB_CHARS}")
+    return thumb
 
 
 # A template tile is a third of the sheet's width, not half a phone like a More fun card, so
@@ -996,6 +1016,7 @@ def main() -> None:
 
     # The overlay. Same items, plus what the app cannot already have.
     overlay = []
+    sharper = {}  # scene id -> its SCENE_INLINE_MAX_2 picture, for catalogue-2.json only
     for entry in items:
         src = (sources[entry["id"]] if entry["kind"] == "pack"
                else SCENES_DIR / pathlib.Path(entry["file"]).name)
@@ -1005,8 +1026,11 @@ def main() -> None:
         item["needs"] = NEEDS_BY_ID.get(entry["id"], NEEDS[entry["kind"]])
         if entry["id"] in PAID_IDS:
             item["paid"] = True
-        item["thumb"] = inline_thumb(src, inner, alpha=entry["kind"] == "pack")
+        item["thumb"] = thumb_fits(entry["id"], inline_thumb(src, inner, alpha=entry["kind"] == "pack"))
         overlay.append(item)
+        if entry["kind"] == "scene":
+            sharper[entry["id"]] = thumb_fits(
+                entry["id"], inline_thumb(src, inner, alpha=False, size=SCENE_INLINE_MAX_2))
 
     # Templates, overlay only. They carry their own picture inline like everything else here,
     # because fetching forty thumbnails one at a time would be forty sockets and would tell the
@@ -1022,7 +1046,7 @@ def main() -> None:
             raise SystemExit(f"{p.stem} ships inside the app; remove site/dayleaf/{p.name}")
         entry = template_entry(p)
         entry["needs"] = NEEDS["template"]
-        entry["thumb"] = inline_picture(p)
+        entry["thumb"] = thumb_fits(p.stem, inline_picture(p))
         entry.update(template_motion(p.stem))
         overlay.append(entry)
         templates += 1
@@ -1037,12 +1061,13 @@ def main() -> None:
     first, left_out = first_list(overlay, dump)
     # Checked before any file is written, so a list that is too big leaves all three as they were.
     site_text = within_limits(site_out.name, dump(first))
-    site_text_2 = within_limits(site_out_2.name, dump(overlay), MAX_ITEMS_2, MAX_BYTES_2)
+    overlay_2 = [dict(i, thumb=sharper[i["id"]]) if i["id"] in sharper else i for i in overlay]
+    site_text_2 = within_limits(site_out_2.name, dump(overlay_2), MAX_ITEMS_2, MAX_BYTES_2)
 
     out.write_text(floor_text)
     site_out.write_text(site_text)
     site_out_2.write_text(site_text_2)
-    for path, listed, cap in ((site_out_2, overlay, MAX_BYTES_2), (site_out, first, MAX_BYTES)):
+    for path, listed, cap in ((site_out_2, overlay_2, MAX_BYTES_2), (site_out, first, MAX_BYTES)):
         size = path.stat().st_size
         print(f"\n{path}  ({len(listed)} items, {size / 1024:.0f} KB of {cap // 1024})")
     if left_out:
