@@ -233,9 +233,12 @@ class NoNewFreePacks(unittest.TestCase):
                 self.assertEqual((e["kind"], e.get("paid"), e["needs"], e.get("category")),
                                  ("scene", True, 50, "cosy"), scene_id)
         # After wave 2 old phones see everything but Design's first four pages (§6a, Yow #56).
-        self.assertEqual(len(first), 120)
-        self.assertEqual(len(second), 124)
         self.assertEqual(set(second) - set(first), {"autumn", "spring", "cake-slice", "bus"})
+        # Counted with the packs that were resting when the lists were built put back.
+        away = {i for _, ids in bc.RESTING.values() for i in ids} - set(second)
+        self.assertEqual(len(second) + len(away), 124)
+        self.assertEqual(len(first) + len(away - bc.PAID_IDS), 120)
+        self.assertEqual(set(first) - set(second), away & bc.PAID_IDS)
         self.assertIn("wedding", first)
         self.assertIn("winged-envelope", first)
 
@@ -508,6 +511,59 @@ class SceneRail(unittest.TestCase):
             for b64 in re.findall(r"data:image/webp;base64,([A-Za-z0-9+/=]+)", card):
                 side = max(Image.open(io.BytesIO(base64.b64decode(b64))).size)
                 self.assertLessEqual(side, bc.INLINE_MAX, slug)
+
+
+class Resting(unittest.TestCase):
+    DAY = datetime.date(2026, 12, 26)
+
+    def items(self):
+        return ([{"id": i, "kind": "pack", "paid": i in bc.PAID_IDS,
+                  "manifestSha256": bc.PAID_IN_EVERY_BUILD_FROM_72.get(i, "other")} for run in bc.RUNS.values()
+                 for i in run if i in bc.resting(self.DAY) | {"say-it", "gleany-naughty", "moth-lights"}]
+                + [{"id": "christmas-eve", "kind": "scene"}])
+
+    def test_28_packs_rest_and_the_ones_kept_do_not(self):
+        rest = bc.resting(self.DAY)
+        self.assertEqual(len(rest), 28)
+        self.assertEqual(sum(len(ids) for _, ids in bc.RESTING.values()), 28)
+        for kept in ("sweater-weather", "snowman-friends", "cocoa-and-cookies", "after-christmas",
+                     "half-of-this", "moth-lights", "dead-honest", "sir-crow"):
+            self.assertNotIn(kept, rest)
+
+    def test_each_season_comes_back_on_its_day_and_not_before(self):
+        for name, (back, ids) in bc.RESTING.items():
+            self.assertTrue(set(ids) <= bc.resting(back - datetime.timedelta(days=1)), name)
+            self.assertFalse(set(ids) & bc.resting(back), name)
+            lead, _ = bc.OCCASION_WINDOW[name]
+            day, known = bc._occasion_day(name, back.year)
+            self.assertTrue(known)
+            self.assertEqual((day - back).days, lead, name)
+        self.assertEqual(bc.resting(datetime.date(2027, 10, 31)), set())
+
+    def test_the_new_list_loses_them_all_and_the_old_list_keeps_the_paid(self):
+        rest, items = bc.resting(self.DAY), self.items()
+        new = {i["id"] for i in bc.put_away(items, rest, old_list=False)}
+        old = {i["id"] for i in bc.put_away(items, rest, old_list=True)}
+        self.assertEqual(new, {"say-it", "gleany-naughty", "moth-lights", "christmas-eve"})
+        self.assertEqual(old - new, {i for i in rest if i in bc.PAID_IDS})
+        self.assertEqual(rest - old, {"merry-bright", "happy-deepavali", "little-diya", "kolam-lights",
+                                      "low-light", "ghost-says", "halloween", "halloween-night"})
+
+    def test_a_paid_pack_the_app_does_not_know_cannot_rest(self):
+        with self.assertRaises(SystemExit) as e:
+            bc.put_away(self.items(), {"gleany-naughty"}, old_list=False)
+        self.assertIn("import free", str(e.exception))
+
+    def test_a_paid_pack_rebuilt_since_cannot_rest(self):
+        items = [dict(i, manifestSha256="rebuilt") if i["id"] == "mayil" else i for i in self.items()]
+        with self.assertRaises(SystemExit) as e:
+            bc.put_away(items, bc.resting(self.DAY), old_list=False)
+        self.assertIn("mayil", str(e.exception))
+
+    def test_a_wrong_name_or_a_scene_cannot_rest(self):
+        for bad in ("no-such-pack", "christmas-eve"):
+            with self.assertRaises(SystemExit):
+                bc.put_away(self.items(), {bad}, old_list=False)
 
 
 if __name__ == "__main__":

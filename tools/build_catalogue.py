@@ -566,6 +566,97 @@ CATEGORY_ORDER = category_order()
 SHELF_ORDER = [pack_id for occasion in occasion_order() for pack_id in RUNS[occasion]]
 
 
+# Seasonal sticker packs put away until their season comes round (Yow, 26 December 2026: "temporary
+# remove those outdated season stickers pack for now, we can post it again next year"). Packs only;
+# scenes and Dayleaf pages stay. Each group is left out of More fun and packs.html on every build
+# before its date, and the first build ON OR AFTER that date puts it back. Nothing is deleted: the
+# files, their pictures and their paid paths stay where they are.
+#
+# A date is the festival's own lead (OCCASION_WINDOW) before its next day. As with the running
+# order, nothing moves until somebody builds. When a season ends, move its date on a year.
+#
+# The seasonal packs not named here stay out all year, because they work in any chat.
+#
+# On the day a group comes back or goes away, also change what is written by hand: the counts and
+# pictures in packs.html (title, description, hero), index.html and ios.html. catalogue.json then
+# needs a free slot for each free pack returning (8 in all): name more in OLD_LIST_LEAVE_OUT if full.
+RESTING: dict[str, tuple[datetime.date, list[str]]] = {
+    "halloween": (datetime.date(2027, 9, 30), [
+        "low-light", "ghost-says", "halloween", "halloween-night",
+    ]),
+    "deepavali": (datetime.date(2027, 10, 14), [
+        "divine-blessings", "lakshmi", "happy-deepavali", "little-diya", "mayil", "kolam-lights",
+    ]),
+    "christmas": (datetime.date(2027, 10, 31), [
+        "merry-bright", "merry-everything", "countdown", "tropical-christmas",
+        "black-cat-christmas", "christmas-pup", "santa-off-duty", "dear-santa", "secret-santa",
+        "wrapping-fail", "christmas-eve-mouse", "thank-you-bear", "caught", "ho-ho-oops",
+        "cosy-windows", "knitted-friends", "velvet-tartan", "sweet-season",
+    ]),
+}
+
+# The paid seasonal packs whose fingerprints are compiled into Peel 2.5.22 (versionCode 72) and
+# every later build (FreeContent.PAID_PACKS, checked at each tag from v2.5.22 to v2.5.27). Those
+# builds keep such a pack locked with no entry in the list. A paid pack that is NOT compiled in is
+# free to import once its entry goes, so only these may rest. Rebuilding a pack changes its
+# fingerprint, so the build compares it with the one here and stops if they differ.
+PAID_IN_EVERY_BUILD_FROM_72: dict[str, str] = {
+    "merry-everything": "53afffb9ec35bdf3201278f4d9d0dccdfbdc1d1a16bf67622a3f46b0125ab911",
+    "countdown": "0a0931e88798cfbd2191450f91858e9762877bd1c79ac91e1c81edca2d89ef04",
+    "tropical-christmas": "095dc75b4b3a61908277192cda8acdd13cdb77ee54d5ea7beaae3588fa067073",
+    "black-cat-christmas": "c903e3b473aa172e38d247be452843f8504e86b738444ec8d3e322d59311618c",
+    "christmas-pup": "60a88d7187e2eb3131099da3f1057a5982c5bf610936deb2abbeba08380709a3",
+    "santa-off-duty": "b80bf9f8ac754e8fe7407e754237797058d826910296df37e9f637345675e02d",
+    "sweater-weather": "3cfd0e04baf4502ada5c05b25482ad694c51bf750cc9c40e1dd5c05f81bb95ee",
+    "snowman-friends": "0d4559eb1e0697d7e467582b130e769307d1f91dc420ad1ef2aa98b6820195dc",
+    "cocoa-and-cookies": "04dc5c0c5d9c1a29337f79142811a0dae49b9b5cf8669260f680b2f7e8f52dc4",
+    "dear-santa": "28822d9b7c53ae181a5b7f02433b99de9c749ca67d07f4e0118517747a141b63",
+    "secret-santa": "748a435bca894170db23aa7e28353a5de9b85c52413df086c7ea7b7d2c2bfcce",
+    "wrapping-fail": "559053fac8b6d1560ae886dbdc3f4dba7d9370fc183cf087c80ddc6e54be19d9",
+    "christmas-eve-mouse": "706f669e690751c7232485398d23b9175e6be01a9fc25a6cffff4dc3dee90b2a",
+    "thank-you-bear": "87d1cab1487ee016801304c9c757c4fd4cf5f83b53b238f7b9df99fadd20fe1a",
+    "after-christmas": "1ac6c4638dbcd098e6d78469d16df7713239f7a08221f6eadc0dbcbe7522c4a0",
+    "caught": "493e4b216777da87aa8734cbf00219c4fa45959d628e178f85f98eefc1c4a625",
+    "half-of-this": "e321b70c852205bd7d263caf53c96202390905a20ff993d13a6743837fa0dada",
+    "ho-ho-oops": "550c21a4277fffb27a1b9bd396050ff4191c8bb1d1515d33bf3bb0ccc6dd3e6d",
+    "cosy-windows": "8bea1779e1d764aff1037ab2488957a2fe1aba1aa74f691098d8f320bf15297f",
+    "knitted-friends": "9ef851ecd9c7574c2dc6285909f441fffd9252f2d175695d368bc05402fa53bd",
+    "velvet-tartan": "4c58afe0f46631cc365defe7ea7edcdecb5ebc70c1be4cfde671b396f7370f74",
+    "sweet-season": "ed53611b0986b5742516fecc2551e11bbe60077df0e1e8cdb3efa11cfff32294",
+    "divine-blessings": "674412ccc8607b9536a66de17d5e3bb97e186806d6e4298c59e2f834dae784de",
+    "lakshmi": "86065792594043dc01c221db1b5c29ef5c8ae9d2bffa0c895398a92459df56cc",
+    "mayil": "7566d448be4c8cfc36f58c8b2534ab34782e4ce97088b2a3f9725c3a3da3b3bd",
+    "dead-honest": "4a11834a59585f0c0f6b9c5e51c60a80872e8a8b0466d92f32c4cb4f146f86ae",
+    "sir-crow": "8f17a87b106cb3ef71fd5226d6a3b5774986921561d9cf1dcc0bea3dc4638126",
+}
+
+
+def resting(today=None) -> set[str]:          # a datetime.date, or today's
+    """The pack ids put away today."""
+    today = today or datetime.date.today()
+    return {pack_id for back, ids in RESTING.values() if today < back for pack_id in ids}
+
+
+def put_away(items: list[dict], rest: set[str], *, old_list: bool) -> list[dict]:
+    """[items] without the packs in [rest].
+
+    [old_list] is catalogue.json, for Peel 2.5.21 and older, and it keeps the paid ones: those
+    builds learn that a pack is paid only from this list (see first_list)."""
+    by_id = {i["id"]: i for i in items}
+    for pack_id in sorted(rest):
+        if not any(pack_id in run for run in RUNS.values()):
+            raise SystemExit(f"RESTING names {pack_id}, which is on no shelf in RUNS")
+        item = by_id.get(pack_id)
+        if item is None:
+            continue
+        if item["kind"] != "pack":
+            raise SystemExit(f"RESTING names {pack_id}, which is a {item['kind']}, not a pack")
+        if item.get("paid") and PAID_IN_EVERY_BUILD_FROM_72.get(pack_id) != item.get("manifestSha256", ""):
+            raise SystemExit(f"RESTING names the paid pack {pack_id}, which Peel 2.5.22 does not know "
+                             "is paid: without its entry it would import free.")
+    return [i for i in items if i["id"] not in rest or (old_list and i.get("paid"))]
+
+
 # A paid pack's file does not sit at packs/<id>.peel, where anybody can type it. It sits in a
 # directory nobody can guess, and no page on the site links to it -- the only place the path is
 # published is this catalogue, which is what the app reads. That is as far as a static host can
@@ -1298,10 +1389,12 @@ def main() -> None:
     # Copies, never the overlay's own dicts: catalogue-2.json is built from `overlay` below and
     # must come out byte for byte as it would with no old-list tiers at all.
     old_overlay = [dict(i, thumb=older[i["id"]]) if i["id"] in older else i for i in overlay]
-    first, left_out = first_list(old_overlay, dump)
+    rest = resting()
+    first, left_out = first_list(put_away(old_overlay, rest, old_list=True), dump)
     # Checked before any file is written, so a list that is too big leaves all three as they were.
     site_text = read_as_2_5_21(within_limits(site_out.name, dump(first)), [i["id"] for i in first])
     overlay_2 = [dict(i, thumb=sharper[i["id"]]) if i["id"] in sharper else i for i in overlay]
+    overlay_2 = put_away(overlay_2, rest, old_list=False)
     site_text_2 = within_limits(site_out_2.name, dump(overlay_2), MAX_ITEMS_2, MAX_BYTES_2)
 
     out.write_text(floor_text)
@@ -1310,6 +1403,8 @@ def main() -> None:
     for path, listed, cap in ((site_out_2, overlay_2, MAX_BYTES_2), (site_out, first, MAX_BYTES)):
         size = path.stat().st_size
         print(f"\n{path}  ({len(listed)} items, {size / 1024:.0f} KB of {cap // 1024})")
+    if rest:
+        print(f"  {len(rest)} seasonal packs are resting (RESTING): " + ", ".join(sorted(rest)))
     if left_out:
         print(f"  catalogue.json leaves out {len(left_out)} for Peel 2.5.21 and older: "
               + ", ".join(i["id"] for i in left_out))

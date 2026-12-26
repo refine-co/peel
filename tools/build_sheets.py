@@ -987,6 +987,17 @@ for _entry in unlisted():
     PACKS.append(_entry)
 PACKS.sort(key=lambda p: PAGE_ORDER.index(p["slug"]) if p["slug"] in PAGE_ORDER else len(PAGE_ORDER))
 
+# Seasonal packs put away until next year (build_catalogue.RESTING) are not on the page either. A
+# shelf's heading is carried by its first pack, so it is handed on to the first one still out; a
+# shelf with none left loses its heading with them. In place, for build_deck, like the sort above.
+_resting, _heading, _shown = _catalogue.resting(), None, None
+for _entry in list(PACKS):
+    _heading = _entry["section"] or _heading
+    if _entry["slug"] in _resting:
+        PACKS.remove(_entry)
+        continue
+    _entry["section"], _shown = (None if _heading == _shown else _heading), _heading
+
 # The pack that opens the first shelf. Its heading and wheel are the ones at the top of the
 # page, inside the deck markers, so sheet_html() writes no region of its own for it.
 FIRST_SHELF = next((p["slug"] for p in PACKS if p["section"]), None)
