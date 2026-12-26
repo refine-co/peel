@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Peel — Privacy policy</title>
-<meta name="description" content="How Peel handles your photos and data: the cut-out runs on your phone, nothing you make is ever uploaded, and there is no account.">
+<meta name="description" content="How Peel handles your photos and data on Android and iPhone: the cut-out runs on your phone, Peel never uploads what you make, and there is no account.">
 <link rel="canonical" href="https://peel.refineco.app/privacy.html">
 <link rel="icon" href="icon/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icon/favicon-192.png" sizes="192x192" type="image/png">
@@ -30,52 +30,71 @@
 
 <p class="eyebrow">Peel · privacy policy</p>
 <h1>Your photos stay on your phone</h1>
-<p class="lede">Peel turns your photos into WhatsApp sticker packs. The cutting-out happens on your phone. There is no account to create, and no server receives your photos or your stickers.</p>
-<p class="updated">Last updated 28 November 2026</p>
+<p class="lede">Peel turns your photos and videos into stickers. The cutting-out happens on your phone. There is no account, and we never receive your photos, videos or stickers.</p>
+<p class="updated">Last updated 26 December 2026</p>
+<p>This policy covers Peel for Android and Peel for iPhone. Where the two differ, it says so.</p>
 
-<h2>The short version</h2>
-<p>Peel uses the internet for two things, and you ask for both. Tapping a pack or a scene downloads that file. Opening the <em>More fun</em> screen, or pulling it down, fetches the catalogue of what is available. Both go to <code>peel.refineco.app</code>, over HTTPS, and both only ever download. Peel never does either on its own: nothing is fetched when the app starts, and somebody who never opens that screen and never taps a pack makes no request at all.</p>
-<p>Neither can be redirected to another address. The download refuses anything that is not a pack or a scene and refuses a file over 8&nbsp;MB; the list is one fixed address and is refused above 512&nbsp;KB. The catalogue also ships inside the app, so the screen is full before any of this happens &mdash; the fetch only replaces it with whatever is published now.</p>
-<p>Three things built by Google also use the network, and they are Google's, governed by Google's privacy policy rather than this one: the cut-out model that Play services may download the first time it is needed (described below), the Play Store's own rating sheet if it decides to appear, and Google Play Billing if you buy the unlock. None of them is given your photos or your stickers.</p>
-<p><strong>Nothing you make is ever uploaded.</strong> The cutting-out happens on your phone. Peel does not sync, back up or copy your photos, stickers or packs anywhere, and nobody &mdash; including us &mdash; can see what you make.</p>
-
-<h2>Nothing is uploaded</h2>
-<p>Until 28 November 2026 Peel had one feature that uploaded something: <em>Send this to Peel</em>, which offered a pack you made to other people and signed you in with Google so the pack could be credited to you. <strong>That feature has been removed</strong>, and with it the only account Peel ever had. Nothing in the app uploads anything now.</p>
-<p>If you used it, write to <a href="mailto:refine.co.my@gmail.com?subject=Delete%20my%20Peel%20account">refine.co.my@gmail.com</a> and we will delete the address, the name and the Google identifier we held, along with any pack still waiting to be looked at. <a href="delete-account.html">What is deleted and what stays</a> is set out on its own page.</p>
-<p>A pack that was already <em>published</em> is a separate thing, because other people have downloaded it. Ask us to take it down and we will remove it from the website and the catalogue, so nobody new can get it &mdash; but copies already on other people's phones stay there, and we have no way to reach them. We would rather say that plainly than imply a delete button we do not have.</p>
-<p>Write to <a href="mailto:refine.co.my@gmail.com">refine.co.my@gmail.com</a> about anything here, including a takedown.</p>
-<p>There is no analytics, no advertising and no tracking. Nobody, including us, can see what you make.</p>
-<p>Until version 2.0.0 the app had no <code>INTERNET</code> permission at all, and this page said so. Packs then arrived as a file your browser downloaded, and the permission was added so that tapping <em>Open in Peel</em> works in one step instead of three. Version 2.1.2 added the list on <em>More fun</em>, so that a pack published today does not need an app update to appear. Neither of those changed what left your phone, because nothing did. Sending a pack in, added in 2.4.4, was the first and only feature that uploaded anything, and it is now gone.</p>
-
-<h2>The website</h2>
-<p>One page on this site, the <a href="ios.html">iPhone</a> page, has a waitlist you can put an email address into. It is stored so we can tell you when there is something to try, it is never shown to anyone or used for anything else, and asking us to remove it removes it. Nothing else on this site collects anything, and the app does not use it.</p>
+<h2>When Peel goes online</h2>
+<p>Peel downloads from one place, <code>peel.refineco.app</code>, over HTTPS:</p>
+<ul>
+<li>When you open Peel, it checks the list of packs and scenes for new ones, at most about once a day. You can turn this off in Settings, under <em>Check for new packs</em>.</li>
+<li>It fetches the same list, with its pictures, when you open <em>More fun</em>, or refresh the drawn pages in Dayleaf.</li>
+<li>It downloads a pack, scene or page when you choose one.</li>
+</ul>
+<p>These requests carry no name, account or identifier for you, and nothing you have made. The website is hosted by GitHub Pages. Like any web host, GitHub sees the internet address a request comes from and may keep it in its logs. We don't have access to those logs. <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a> covers them.</p>
+<p>Peel has no analytics, advertising or tracking.</p>
 
 <h2>What the app holds</h2>
 <table>
 <thead><tr><th>What</th><th>Why</th><th>Where it goes</th></tr></thead>
 <tbody>
-<tr><td>Photos you pick or take</td><td>To cut out the subject and make a sticker</td><td>You choose them with Android's photo picker, so Peel sees only the photos you select, never your whole gallery. A reduced working copy is kept in the app's private storage so you can edit the sticker later. Deleting the sticker deletes the copy.</td></tr>
-<tr><td>Your stickers and packs</td><td>They are what the app is for</td><td>Stored in the app's private storage on your phone</td></tr>
-<tr><td>Emoji tags and descriptions you type</td><td>WhatsApp needs emoji tags. The description is read aloud by screen readers.</td><td>Stored with the sticker on your phone</td></tr>
-<tr><td>Moving to a new phone</td><td>So your packs come with you</td><td>If you use Android's phone-to-phone transfer, your packs and stickers are copied to the new phone. The working copies of your original photos are not. Peel makes no cloud backup.</td></tr>
+<tr><td>Photos and videos you pick or take</td><td>To make stickers and Dayleaf pages</td><td>You choose them in your phone's own picker, so Peel gets only those. A smaller working copy of a photo stays in the app so you can edit the sticker later. Deleting the sticker deletes it.</td></tr>
+<tr><td>Sound from a video</td><td>To give an animated sticker its sound</td><td>Kept with the sticker on your phone, if you choose to keep the sound</td></tr>
+<tr><td>Your stickers, packs, Dayleaf pages and Chill scenes</td><td>They are what the app is for</td><td>Stored in the app on your phone</td></tr>
+<tr><td>Emoji tags and descriptions</td><td>WhatsApp uses the tags. Screen readers read the description aloud.</td><td>Stored with the sticker on your phone</td></tr>
 </tbody>
 </table>
 
-<h2>WhatsApp</h2>
-<p>When you tap Add to WhatsApp, WhatsApp reads that pack's stickers from Peel so it can install them. Only WhatsApp and WhatsApp Business are allowed to read them. Once stickers are in WhatsApp, and in any chat you send them to, WhatsApp's privacy policy applies to them, not ours.</p>
+<h2>Peel on iPhone</h2>
+<h3>Cutting out</h3>
+<p>Peel uses Apple's own image tools, which run on your iPhone.</p>
+<h3>Camera and microphone</h3>
+<p>iOS asks before Peel uses either one. The camera takes photos and short videos for stickers. The microphone records the sound of those videos.</p>
+<h3>Photos</h3>
+<p>Peel asks for access to your photo library only when you save a sticker to Photos. It uses that access to save the sticker and to find or make an album called Peel. With limited access the sticker is saved without the album.</p>
+<h3>Clipboard</h3>
+<p>Peel hands a pack to WhatsApp or Telegram through the iPhone's clipboard. The pack stays on that iPhone and is set to clear after one minute.</p>
+<h3>iPhone backups</h3>
+<p>If you back up your iPhone to iCloud or a computer, your packs, Dayleaf pages and Chill scenes are part of that backup. The working copies of your original photos are left out. The backup is yours, and we can't see it.</p>
+<h3>Purchases and ratings</h3>
+<p>Apple handles the unlock and the rating card. We don't receive your card details. <a href="https://www.apple.com/legal/privacy/">Apple's privacy policy</a> covers both.</p>
 
-<h2>The cut-out model</h2>
-<p>Peel uses Google's ML Kit to find the subject in a photo, and the analysis runs entirely on your phone. The model itself is supplied by Google Play services, a separate part of Android. The first time it is needed, Play services may download it, and that download is Google's, governed by Google's privacy policy. Your photo is never part of that download.</p>
+<h2>Peel on Android</h2>
+<h3>Cutting out</h3>
+<p>Peel uses Google's ML Kit, which runs on your phone. Google Play services may download the model the first time it is needed. Your photo is not part of that download.</p>
+<h3>Moving to a new phone</h3>
+<p>Android's phone-to-phone transfer copies your packs and stickers. It leaves out the working copies of your original photos. Peel makes no cloud backup.</p>
+<h3>Purchases, ratings and updates</h3>
+<p>Google Play handles these. We don't receive your card details. <a href="https://policies.google.com/privacy">Google's privacy policy</a> covers them, and the model download too.</p>
+
+<h2>When you share</h2>
+<p>A sticker or pack leaves Peel when you send it somewhere, for example to WhatsApp, Telegram, Messages or a file. After that, the privacy policy of the app you sent it to applies. A backup file you save goes where you choose to put it.</p>
 
 <h2>Deleting your data</h2>
-<p>Deleting a pack or sticker removes it from Peel. Uninstalling the app deletes everything Peel holds on your phone. Stickers already added to WhatsApp are managed inside WhatsApp.</p>
-<p><strong>If you made an account</strong> before 28 November 2026 by sending a pack in, uninstalling does not remove it. Write to <a href="mailto:refine.co.my@gmail.com?subject=Delete%20my%20Peel%20account">refine.co.my@gmail.com</a> and we will delete it.</p>
+<p>Deleting a sticker, pack or page removes it from Peel. Deleting the app removes everything Peel holds on your phone. Copies you already sent to another app, saved to your photos or put in a backup stay there until you delete them.</p>
+
+<h2>If you sent us a pack before 28 November 2026</h2>
+<p>Peel for Android used to have <em>Send this to Peel</em>, which uploaded a pack and signed you in with Google. That feature is gone. If you used it, write to <a href="mailto:refine.co.my@gmail.com?subject=Delete%20my%20Peel%20account">refine.co.my@gmail.com</a> and we will delete the email address, name and Google identifier we held, along with any pack still waiting. <a href="delete-account.html">What is deleted and what stays</a> has its own page.</p>
+<p>We can also take a published pack off the website. Copies already on other people's phones stay there, because we have no way to reach them.</p>
+
+<h2>This website</h2>
+<p>The <a href="ios.html">iPhone page</a> has a waitlist. If you join, we store your email address to tell you when Peel for iPhone is ready, and we don't use it for anything else. Ask us and we will remove it. Nothing else on this site collects anything, and the app doesn't use it.</p>
 
 <h2>Children</h2>
 <p>Peel is intended for people aged 13 and over.</p>
 
 <h2>Changes</h2>
-<p>If the app ever starts doing something this page does not describe, this page changes first. The date at the top shows when it last changed.</p>
+<p>If Peel starts doing something this page doesn't describe, we change this page first. The date at the top shows the last change.</p>
 
 <h2>Contact</h2>
 <p>Questions about this policy: <a href="mailto:refine.co.my@gmail.com">refine.co.my@gmail.com</a></p>
