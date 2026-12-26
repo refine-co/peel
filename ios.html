@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Peel for iPhone — tell me if you want it</title>
-<meta name="description" content="Peel turns photos into WhatsApp stickers. It is Android only for now. See what it does, then leave your email if you want it on iPhone.">
+<title>Peel for iPhone: coming soon</title>
+<meta name="description" content="Peel turns photos and videos into WhatsApp stickers. It's on Android now and coming to iPhone. Leave your email and get one message when it's out.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Peel for iPhone — tell me if you want it">
-<meta property="og:description" content="See what Peel does, then leave your email if you want it on iPhone.">
+<meta property="og:title" content="Peel for iPhone: coming soon">
+<meta property="og:description" content="See what Peel does, and get one email when it's out on iPhone.">
 <meta property="og:url" content="https://peel.refineco.app/ios.html">
 <meta property="og:image" content="https://peel.refineco.app/packs/img/half-of-this/sheet.png">
 <link rel="canonical" href="https://peel.refineco.app/ios.html">
@@ -76,7 +76,7 @@
 <section class="ios-hero">
   <p class="eyebrow">Peel · iPhone</p>
   <h1>Stickers that actually move</h1>
-  <p class="lede">130 animated stickers, plus your own photos. Android only, for now.</p>
+  <p class="lede">130 animated stickers, plus your own photos. On Android now, coming to iPhone.</p>
   <div class="hop-strip" aria-hidden="true">
     <img src="packs/img/half-of-this/stickers/01.webp" alt="" width="256" height="256">
     <img src="packs/img/sweater-weather/stickers/03.webp" alt="" width="256" height="256">
@@ -88,7 +88,7 @@
   <img class="cast" src="art/hero-cast.webp" width="1000" height="822" alt="Peel's cartoon cast: a tabby holding a photo of itself turned into a sticker, with a ghost, a black cat, a frog, a duck and an octopus">
   <div class="cta">
     <a class="btn" href="#see">See what it does</a>
-    <a class="btn ghost" href="#ask">I want it on iPhone</a>
+    <a class="btn ghost" href="#ask">Get one email</a>
   </div>
 </section>
 
@@ -125,12 +125,12 @@
 </div>
 
 <section class="ask" id="ask">
-  <h2>Want it on iPhone?</h2>
-  <p class="note">Leave your email. Enough asks, and I build it.</p>
+  <h2>Coming to iPhone</h2>
+  <p class="note">Leave your email and I'll tell you when it's out.</p>
   <form class="wait" id="wait" novalidate>
     <input id="email" type="email" name="email" inputmode="email" autocomplete="email"
            placeholder="you@example.com" aria-label="Your email address" required>
-    <button class="btn" type="submit">Count me in</button>
+    <button class="btn" type="submit">Email me</button>
   </form>
   <p class="said" id="said" role="status" aria-live="polite"></p>
   <div class="chips">
@@ -138,7 +138,7 @@
     <span class="chip">One email, when it's ready</span>
     <span class="chip">Email only, never shared</span>
   </div>
-  <p class="note">No date yet. If too few ask, you'll hear that too.</p>
+  <p class="note">No date yet.</p>
 </section>
 
 <p class="note" style="text-align:center;margin-top:2rem">On Android? <a href="https://play.google.com/store/apps/details?id=my.refineco.peel">Peel is free on Google Play</a>.</p>
@@ -195,7 +195,7 @@
       .then(function (data) {
         if (data && data.ok) {
           form.hidden = true;
-          say("You're on the list. You'll hear once there's something to try.", "good");
+          say("You're on the list. You'll hear when it's out.", "good");
         } else {
           say((data && data.error) || "That did not go through. Try again in a minute.", "bad");
           button.disabled = false;
